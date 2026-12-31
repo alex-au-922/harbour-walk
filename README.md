@@ -1,6 +1,6 @@
 # 維港漫遊 · 2027
 
-**[第一次開房 ｜ Cloudflare 安裝圖解](docs/CLOUDFLARE.md)**　·　[開房步驟](#我想做房主)
+**[房主安裝圖解 ｜ 3 步開房](docs/CLOUDFLARE.md)**　·　[開房步驟](#我想做房主)
 
 ![維港跨年夜 · 兩岸夜景同海上煙花](docs/screenshots/harbour.jpg)
 
@@ -18,12 +18,13 @@
 
 ## 我想做房主
 
-**[跟圖解安裝 · 先複製，再匯入](docs/CLOUDFLARE.md)**
+**[睇圖解逐步做](docs/CLOUDFLARE.md)**　每班朋友只需一個人設定一次。準備好 GitHub 同 Cloudflare 帳戶。用公開 Fork 可以全程喺瀏覽器完成。
 
-1. 喺自己嘅 GitHub 準備一份遊戲副本。想公開就用 Fork，想私人就將 `main` 複製到新嘅 Private repo。
-2. 喺 Cloudflare 揀 **Workers & Pages → Create application → From Git repository → Continue with GitHub**，揀自己嘅副本。按圖解填好建置同部署指令。
-3. 部署後，喺新 Worker 嘅 D1 建立煙花資料表，再將房主密碼 `HOST_PASSWORD` 存成執行時 Secret。直接匯入嘅第一頁冇密碼欄，係正常嘅。
-4. 打開新 Worker 嘅 HTTPS 網址，登入開房。喺「選單」分開複製連結同今場密碼傳畀朋友。唔好分享房主密碼。
+1. **複製遊戲**　喺 GitHub [建立公開 Fork](https://github.com/alex-au-922/harbour-walk/fork)。想保留私人副本就跟[私人安裝方法](docs/CLOUDFLARE.md#private)。
+2. **匯入 Cloudflare**　喺 Workers & Pages 揀 **From Git repository**，揀自己嘅副本。新專案名用 `my-harbour-2027`，Build command 填 `npm run build:cf`，Deploy command 用 `npx wrangler deploy`，撳 **Deploy**。[想改名睇呢度](docs/CLOUDFLARE.md#build)。
+3. **設定房主密碼**　部署後去新 Worker 嘅 **Settings → Runtime variables and secrets**，新增 Production **Secret**，名稱填 `HOST_PASSWORD`。用密碼管理器產生並保存 24 個隨機英數字元，儲存同部署。煙花資料表會自動建立，唔使貼 SQL。
+
+**點邀請朋友？** 用房主密碼登入新網址開房。喺「選單」撳「複製連結」同「複製密碼」，分開傳畀朋友。呢組 **32 位房間密碼** 只限今場。房主密碼自己保管，房主離線時，訪客都唔會自動變成房主。
 
 <details>
 <summary>另一個方法 · Deploy to Cloudflare 範本按鈕</summary>
@@ -137,7 +138,7 @@
 
 - 用 **From Git repository** 匯入現成副本，部署完成先去新 Worker 設定密碼。見到 503 或者開到房但開唔到煙花，先睇[安裝排錯表](docs/CLOUDFLARE.md#help)。
 - 見到 503，先檢查 Worker 嘅 **Settings → Runtime variables and secrets**。確認 `HOST_PASSWORD` 係 Secret 並符合長度，同時檢查 `LOGIN_LIMIT` 仍然有綁定。儲存同部署新版本，唔好將值貼入問題報告。登入太多次會暫停一陣，[限速按 Cloudflare 節點計](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)。429 持續就要查每日額度。
-- 訪客先核對今場邀請同密碼。見到「房主登入」就重新打開房主傳嚟嘅完整邀請連結，保留 `?join` 部分。舊邀請失效或者房滿要等房主處理。網絡封鎖 WebSocket 亦會令多人房無法連線。
+- 訪客先核對今場邀請同密碼。見到「房主登入」就重新打開房主傳嚟嘅完整邀請連結，保留所有參數，包括 `join=`。舊邀請失效或者房滿要等房主處理。網絡封鎖 WebSocket 亦會令多人房無法連線。
 
 ## 授權
 

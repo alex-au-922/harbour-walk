@@ -8,7 +8,24 @@ export type Show = {
   newYearVideo?: string
 }
 
+// Git imports provision an empty D1 at deploy time. Check once per binding,
+// only on show I/O. Concurrent initializers are safe, and failures can retry.
+// tests/install.test.mjs checks this against migrations/0001_show.sql.
+const ready = new WeakSet<D1Database>()
+async function ensureTable(db:D1Database) {
+  if (ready.has(db)) return
+  await db.prepare(`CREATE TABLE IF NOT EXISTS harbour_show (
+    room TEXT PRIMARY KEY,
+    start_ms INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    video_id TEXT,
+    new_year_id TEXT
+  ) WITHOUT ROWID;`).run()
+  ready.add(db)
+}
+
 export async function readShow(db:D1Database, room:string, presenter:number):Promise<Show|null> {
+  await ensureTable(db)
   const row = await db.prepare(
     'SELECT start_ms, duration_ms, video_id, new_year_id FROM harbour_show WHERE room = ?'
   ).bind(room).first<{start_ms:number; duration_ms:number; video_id:string|null; new_year_id:string|null}>()
@@ -21,12 +38,14 @@ export async function readShow(db:D1Database, room:string, presenter:number):Pro
 }
 
 export async function removeShow(db:D1Database,room:string){
+  await ensureTable(db)
   await db.prepare('DELETE FROM harbour_show WHERE room = ?').bind(room).run()
 }
 
 // Allowlist fields explicitly. No identity, visit token, position or chat belongs here.
 export async function writeShow(db:D1Database, room:string, show:Show) {
   if (!show.preview && !show.newYearVideo) return removeShow(db,room)
+  await ensureTable(db)
   await db.prepare(`
     INSERT INTO harbour_show(room, start_ms, duration_ms, video_id, new_year_id)
     VALUES (?, ?, ?, ?, ?)

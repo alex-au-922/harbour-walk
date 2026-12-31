@@ -7,6 +7,7 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import { SignJWT } from 'jose'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 import { bayOnly } from '../src/city/edition.ts'
+import { canPreview, shortLength } from '../src/world.ts'
 
 const config = JSON.parse(await readFile('wrangler.jsonc', 'utf-8'))
 assert.equal(config.main, 'worker/index.ts')
@@ -91,9 +92,6 @@ const opts = {
   durableObjects: { ROOM: { className: 'Harbour', useSQLite: true } },
 }
 const mf = new Miniflare(convertV4MiniflareOptions(opts))
-const db = await mf.getD1Database('DB')
-const schema = await readFile('migrations/0001_show.sql','utf8')
-await db.prepare(schema).run()
 async function get(path, cookie = '', socket = false, init = {}) {
   const headers = { ...init.headers }
   if (cookie) headers.Cookie=cookie
@@ -320,6 +318,42 @@ try {
   const binary=await Promise.all(frames.map(async frame=>Buffer.from(frame.arrayBuffer?await frame.arrayBuffer():frame)))
   assert.ok(Buffer.concat(binary).equals(scoreBytes))
   console.log('PASS authenticated guest receives bundled score in bounded binary frames')
+
+  // A fresh Git import has a DB binding but no migrations. Login, chat and a
+  // guest's rejected attempt must all leave that database untouched.
+  const db=await mf.getD1Database('DB')
+  const start={type:'show',length:shortLength}
+  const refusedShow=packet(guest,'show-error')
+  guest.send(JSON.stringify(start))
+  assert.equal((await refusedShow).reason,'host')
+  assert.equal(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='harbour_show'").first(),null)
+  const rows=async ()=>(await db.prepare('SELECT start_ms, duration_ms, video_id, new_year_id FROM harbour_show').all()).results
+  // The live New Year programme blocks rehearsals. Leave a few seconds for
+  // both attempts at the edge of that window.
+  const rehearse=canPreview(Date.now(),shortLength+5000)
+  if(rehearse){
+    async function changeShow(command){
+      const hostState=packet(again,'state'), guestState=packet(guest,'state')
+      again.send(JSON.stringify(command))
+      const [ownerView,guestView]=await Promise.all([hostState,guestState])
+      assert.deepEqual(guestView,ownerView)
+      return ownerView
+    }
+    const first=await changeShow(start)
+    assert.ok(first.preview>first.now)
+    assert.equal(first.presenter,owner.p.id)
+    assert.equal(first.previewLength,shortLength)
+    const stored=[{start_ms:first.preview,duration_ms:shortLength,video_id:null,new_year_id:null}]
+    assert.deepEqual(await rows(),stored)
+    await db.prepare(await readFile('migrations/0001_show.sql','utf8')).run()
+    assert.deepEqual(await rows(),stored,'applying the migration must preserve the active show')
+    assert.equal((await changeShow({type:'stop-show',show:first.preview})).preview,0)
+    assert.deepEqual(await rows(),[],'stopping a show must remove its row')
+    const second=await changeShow(start)
+    assert.deepEqual(await rows(),[{...stored[0],start_ms:second.preview}])
+    console.log('PASS first host show creates D1 table, syncs both clients and survives an idempotent migration')
+  }else console.log('SKIP manual show during the New Year programme window')
+
   const scheduled=packet(guest,'deadline',true), ended=packet(guest,'ended')
   const at=Date.now()+1800
   again.send(JSON.stringify({type:'set-close',at}))
@@ -330,6 +364,7 @@ try {
   const stale=listen(old,'close')
   old.accept()
   assert.equal((await stale).code,4009)
+  if(rehearse)assert.deepEqual(await rows(),[],'closing the room must remove the second show')
   console.log('PASS owner returns to the same session, real alarm closes visit and expires invitation')
   let rateLimited=false
   for(let i=0;i<=rate.simple.limit;i++)if((await signIn(wrong)).status===429){rateLimited=true;break}
