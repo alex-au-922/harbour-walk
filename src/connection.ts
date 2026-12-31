@@ -24,6 +24,8 @@ export class Room {
   me = start()
   others = new Map<number, Person>()
   private tracks=new Map<number,PeerMotion>()
+  // The peer list excludes us. Keep smaller city rooms on the shorter delay.
+  private get crowded(){return this.city&&this.others.size>=5}
   private observe(p:Person){
     this.others.set(p.id,p)
     if(!this.city)return
@@ -37,7 +39,7 @@ export class Room {
   samplePeer(p:Person,out:Person,t:number){
     if(!p.wheel)delete out.wheel
     const track=this.tracks.get(p.id)
-    if(track)return track.sample(out,t)
+    if(track)return track.sample(out,t,this.crowded?115:78)
     Object.assign(out,p)
     return 0
   }
@@ -448,13 +450,12 @@ export class Room {
       const origin=cityStart()
       this.movedBeforeHello ||= this.me.x!==origin.x || this.me.z!==origin.z || force
     }
-    // Ferry and wheel motion follow the room clock. Reproduce the cabin
-    // walk and moving seat without 15 broadcasts/second.
-    // Gestures, outfit changes, boarding and landing still send immediately.
+    // Ferry and wheel motion follow the room clock. Only send relative moves.
+    // Stops, gestures, outfit changes, boarding and landing bypass the interval.
     const wheelChange=this.city&&!sameWheel(this.me.wheel,this.sentWheel)
     if (this.city && (this.me.aboard||this.me.wheel&&!inAisle(this.me.wheel)) && !force && !wheelChange) return
     const time = performance.now()
-    if (!this.connected || (!force && !wheelChange && time < this.lastSent + 65)) return
+    if (!this.connected || (!force && !wheelChange && time < this.lastSent + (this.crowded?96:65))) return
     const p = { ...this.me }
     delete p.nickname
     p.x = +p.x.toFixed(3)

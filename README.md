@@ -86,29 +86,45 @@
 
 ## 開房要幾錢？
 
-**八個人玩兩個鐘，一個全新 Cloudflare Free 帳戶預計合共 US$0。** 朋友用邀請連結入房，唔使各自付費。用預設 `workers.dev` 網址同遊戲原創配樂，唔使買域名。
+**八個人玩兩個鐘，用全新 Workers Free 帳戶預計合共 US$0。** 朋友用邀請連結入房，唔使各自付費。用預設 `workers.dev` 網址同遊戲原創配樂，唔使買域名。
 
-假設同一間房有八個人，**全程行緊**，平均每人每秒傳 15 次位置。下表包括連線同校時嘅概算，未計額外聊天、手勢同重連。企定等倒數、坐船或者坐摩天輪，移動訊息會少好多。
+如果由除夕 18:00 玩到翌日 00:30，八個人全程行緊，**預計用咗免費房間每日請求額度約 94%**。同一帳戶之前開過房、經常停步再起行、做動作或者重連，都有機會超額中斷。香港時間朝早 8 點先重設，過咗午夜仍然計同一日。
 
-| 每場長度 | 每場約用幾多次 Durable Objects 請求 | Free 每日一場 | Paid 成個月只開一場 | Paid 每月開 30 場 |
+| 八人一房，每場長度 | 每場房間請求估算 | Free 每日一場 | 每月 30 場房間請求估算 | Paid 每月 30 場總額 |
 | --- | ---: | ---: | ---: | ---: |
-| 15 分鐘 | 5,400 | US$0 | US$5 | US$5 |
-| 2 小時 | 43,300 | US$0 | US$5 | US$5.15 |
-| 18:00 至翌日 00:30 | 140,700 | 超額，可能中斷 | US$5 | US$5.60 |
+| 15 分鐘 | 3,620 | US$0 | 108,600 | US$5.00 |
+| 2 小時 | 28,904 | US$0 | 867,120 | US$5.00 |
+| 6 小時 | 86,696 | US$0 | 2,600,880 | US$5.30 |
+| 6.5 小時 | 93,920 | US$0 | 2,817,600 | US$5.30 |
 
-以上係同一帳戶嘅每月總價估算，美元、未計稅，假設冇其他服務用量、其餘資源喺內含額度內。Paid 已包括每月 US$5 基本費。**Free 超額可能會斷線，唔會自動升級。** 同一帳戶開幾間房都共用每日額度，香港時間朝早 8 點重設。20 組朋友各自用自己嘅 Free 帳戶安裝，每組玩兩個鐘，符合上述假設就合共 US$0。
+上表按每人每秒傳 10 次普通移動、每 30 秒校時一次、每人接駁一次估算。未計其他操作。假設同一帳戶每日只開一場，其他資源都喺內含額度內。Paid 已包每月 US$5 基本費，每月只玩一場亦要 US$5。以上係美元、未計稅，實際收費以帳戶用量為準。Free 超額唔會自動升級。
+
+如果 20 組朋友各自用自己嘅 Free 帳戶安裝，每組玩兩個鐘，符合上面假設就合共 US$0。同一帳戶開多間房就會共用額度。
 
 <details>
-<summary>計法同 Cloudflare 官方收費表</summary>
+<summary>Chrome、Safari 點計訊息？長場仲有幾多餘額？</summary>
 
-兩小時嘅移動部分係 `8 人 × 15 次 × 7,200 秒 ÷ 20 = 43,200` 次請求。每月玩 30 場，連校時等約用 130 萬次。Paid 包首 100 萬，餘下約 30 萬按一個 100 萬單位收 US$0.15，所以合共 US$5.15。出站廣播唔計入 WebSocket 入站訊息。見 [Workers 價格](https://developers.cloudflare.com/workers/platform/pricing/)同 [Durable Objects 價格及進位方式](https://developers.cloudflare.com/durable-objects/platform/pricing/)。
+**每條連線分開計。** 用 Chrome 做房主、Safari 做訪客同時入房，就係兩個玩家。房間每收到一個位置更新，就計一個入站 WebSocket 訊息。就算轉發畀另外七個人，出站廣播都唔會乘七收費。企定、坐船或者坐摩天輪，位置冇變就唔會重複上傳。
 
-| 項目 | 免費方案同今個遊戲嘅用法 |
+- 一至五人時，普通移動最密每 65 毫秒傳一次。六至八人改為每 96 毫秒，穩定 60 fps 行路約每秒 10 次。瀏覽器、裝置同畫面更新速度會影響實際次數。其他玩家嘅畫面平滑延遲分別係 78 同 115 毫秒，喺本機處理，唔會另外傳訊息。
+- 聊天、查聊天紀錄、手勢、換衫、坐低、上落船、傳送、停步補發最後位置同索取配樂等，都可能即時發訊息。遊戲校時用嘅 JSON `ping` 亦計入站，返到分頁會再對時。WebSocket 協議本身嘅 Ping 同房間送出嘅配樂分段就唔計入站。
+- [Durable Objects 計費](https://developers.cloudflare.com/durable-objects/platform/pricing/)將 20 個入站訊息折算成 1 次運算請求。接駁同重連每次另計 1 次，房間鬧鐘觸發亦另計。以 6.5 小時為例，`8 × 10 × 23,400 ÷ 20 = 93,600` 次移動請求，加 312 次校時請求同 8 次接駁，合共 93,920 次。
+- Cloudflare 嘅分析頁會顯示未折算嘅訊息量。上面一場 6.5 小時，連校時有 1,878,240 個入站訊息，計費先除以 20。
+- **普通移動嘅理論上限**按每人每秒 `1,000 ÷ 96` 次計。八人連續行 6 小時最多約 90,000 次移動請求，6.5 小時約 97,500 次。連上表校時同接駁分別係 90,296 同 97,820 次。後者只餘約 2,180 次請求畀其他用量。即時操作可以超出普通移動頻率，呢個數唔係全房用量上限。
+
+</details>
+
+<details>
+<summary>月費、其他限額同 Cloudflare 官方收費表</summary>
+
+[Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/) 每月基本費包首 100 萬次房間請求。按 [Durable Objects 進位方式](https://developers.cloudflare.com/durable-objects/platform/pricing/)，每月 30 場、每場 6.5 小時，扣除內含額度後餘 1,817,600 次，向上計兩個 100 萬單位。每單位 US$0.15，所以係 `US$5 + 2 × US$0.15 = US$5.30`。每月 30 場、每場兩小時就未用完首 100 萬次。
+
+| 項目 | 同一帳戶共用嘅額度同今個遊戲嘅用法 |
 | --- | --- |
-| [Workers](https://developers.cloudflare.com/workers/platform/limits/) | 每日 100,000 次請求，每個 HTTP 請求 10 ms CPU。每個版本最多 20,000 個靜態檔案，每檔最多 25 MiB。為設定內容安全政策，遊戲素材都會[先經 Worker](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)並計入請求。 |
-| [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | SQLite 模式，每日 100,000 次請求、13,000 GB-s。每 20 個收到嘅 WebSocket 訊息按 1 次運算請求計，連線另計。 |
-| [D1](https://developers.cloudflare.com/d1/platform/pricing/) | 每日讀 500 萬行、寫 10 萬行。每間房最多一行匯演設定。一般行路、對話、登入同換造型唔會寫 D1。 |
-| [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) | 每月 3,000 分鐘，每次建置最多 20 分鐘。 |
+| [Workers](https://developers.cloudflare.com/workers/platform/limits/) | Free 每日 100,000 次 HTTP 請求，每次 10 ms CPU。登入、建立 WebSocket 同素材下載都會[先經 Worker](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)。連線後嘅訊息唔會逐個再計 Workers 請求。Paid 每月包 1,000 萬次請求同 3,000 萬 CPU 毫秒。 |
+| [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | 房間請求同 Workers 分開計。Free 每日 100,000 次、13,000 GB-s。Paid 每月包 100 萬次、400,000 GB-s。同房時間毋須乘八。就算成場 6.5 小時都計活躍，按 128 MB 計約 2,995 GB-s，30 場約 89,856 GB-s。 |
+| [房間 SQLite 儲存](https://developers.cloudflare.com/durable-objects/platform/pricing/#storage-billing) 同 [D1](https://developers.cloudflare.com/d1/platform/pricing/) | Free 兩項各有每日讀 500 萬行、寫 10 萬行同合共 5 GB 儲存空間。房間設定同鬧鐘會用到儲存。每間房最多一行 D1 匯演設定，一般行路、對話、登入同換造型唔會寫 D1。 |
+| [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) | Free 每月 3,000 分鐘，每次建置最多 20 分鐘。Free 每個版本最多 20,000 個靜態檔案，每檔最多 25 MiB。 |
 
 </details>
 

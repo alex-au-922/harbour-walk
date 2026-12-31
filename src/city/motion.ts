@@ -19,12 +19,14 @@ export function walkAt(seconds:number,length:number,pace:number,phase:number){
   }
 }
 
-// The server sends authoritative poses at most every ~65 ms. Keep a short
-// history so interpolation tolerates frame jitter without inventing inputs.
+// Keep a short history so interpolation tolerates frame jitter without
+// inventing inputs during either the 65 ms or the 96 ms upload interval.
 // Use local monotonic receipt time. Clock synchronisation can change wall time.
 type Sample={p:Person;t:number}
 export class PeerMotion {
   private history:Sample[]=[]
+  private sampled=-Infinity
+  private delay=78
   push(p:Person,t:number){
     const h=this.history
     const prev=h[h.length-1]
@@ -39,7 +41,7 @@ export class PeerMotion {
     h.push({p,t})
     if(h.length>4)h.shift()
   }
-  sample(out:Person,now:number){
+  sample(out:Person,now:number,delay=78){
     const h=this.history
     const last=h[h.length-1]
     if(!last)return 0
@@ -53,7 +55,12 @@ export class PeerMotion {
     if(last.p.style===undefined)delete out.style
     if(last.p.avatar===undefined)delete out.avatar
     Object.assign(out,last.p)
-    const time=now-78
+    // Crossing the six-player threshold must not rewind a walker. Blend
+    // the delay change over a few frames while keeping sample time monotone.
+    const dt=now-this.sampled
+    this.delay=h.length>1&&dt>=0&&dt<250?clamp(delay,this.delay-dt*.25,this.delay+dt*.25):delay
+    this.sampled=now
+    const time=now-this.delay
     if(time>=last.t||h.length===1)return 0
     let i=h.length-1
     while(i>1&&h[i-1].t>time)i--

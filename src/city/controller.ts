@@ -54,6 +54,7 @@ export class CityControls {
   private pointers=new Map<number,T.Vector2>()
   private drag=0
   private step=0
+  private walking=false
   onLook=()=>{}
   fitting=false
   fittingAngle=0
@@ -1344,7 +1345,11 @@ export class CityControls {
       this.step+=Math.min(speed,3)*dt
       if(this.step>.72){this.step=0;this.sound.step()}
     }
-    this.room.move()
+    // Flush the last fraction of a stride on release, including short taps.
+    // Seat and boarding claims already sent their own final approach.
+    const me=this.room.me,onFoot=me.seat<0&&!me.aboard&&(!me.wheel||inAisle(me.wheel))
+    this.room.move(this.walking&&onFoot&&speed===0)
+    this.walking=onFoot&&speed>0
     this.guideCamera(now,dt)
     if(this.benchPointer.pointed>=0){
       if(this.altitude||this.spectator||this.posing||$('hud').hidden)this.clearBenchPointer()
