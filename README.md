@@ -1,6 +1,6 @@
 # 維港漫遊 · 2027
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/alex-au-922/harbour-walk)
+**[第一次開房 ｜ Cloudflare 安裝圖解](docs/CLOUDFLARE.md)**　·　[開房步驟](#我想做房主)
 
 ![維港跨年夜 · 兩岸夜景同海上煙花](docs/screenshots/harbour.jpg)
 
@@ -18,18 +18,21 @@
 
 ## 我想做房主
 
-1. **撳本頁頂嘅 Deploy to Cloudflare。** 登入 [Cloudflare](https://dash.cloudflare.com/sign-up) 同 [GitHub](https://github.com/signup)，按提示授權。唔使下載檔案、裝工具或買域名。
-2. **確認用緊自動安裝表單。** 第一次授權 GitHub 後，如果見到 **Select a repository**，先停一停。一般匯入頁可能冇新建 D1 資料庫同 `HOST_PASSWORD` 欄。返嚟呢個 GitHub 頁面，**再撳一次原本嘅 Deploy to Cloudflare**，揀啱啱連接嘅 GitHub 帳戶。
-3. **揀副本名稱，設定房主密碼。** Cloudflare 會喺你嘅 GitHub 建立副本。如果帳戶已有同名倉庫，幫新副本改另一個名。保留新建 Worker 同 D1 資料庫嘅設定，喺 **Secrets** 填 `HOST_PASSWORD`。建議用密碼管理器產生 24 個隨機英數字元，自己保存。
-4. **撳 Deploy。** 完成後開畫面提供嘅 HTTPS 網址，用房主密碼登入。喺「選單」撳「複製連結」同「複製密碼」，將兩樣分開傳俾朋友。
+**[跟圖解安裝 · 先複製，再匯入](docs/CLOUDFLARE.md)**
+
+1. 喺自己嘅 GitHub 準備一份遊戲副本。想公開就用 Fork，想私人就將 `main` 複製到新嘅 Private repo。
+2. 喺 Cloudflare 揀 **Workers & Pages → Create application → From Git repository → Continue with GitHub**，揀自己嘅副本。按圖解填好建置同部署指令。
+3. 部署後，喺新 Worker 嘅 D1 建立煙花資料表，再將房主密碼 `HOST_PASSWORD` 存成執行時 Secret。直接匯入嘅第一頁冇密碼欄，係正常嘅。
+4. 打開新 Worker 嘅 HTTPS 網址，登入開房。喺「選單」分開複製連結同今場密碼傳畀朋友。唔好分享房主密碼。
 
 <details>
-<summary>第一次用 Cloudflare 或 GitHub？</summary>
+<summary>另一個方法 · Deploy to Cloudflare 範本按鈕</summary>
 
-- 兩個新帳戶都先驗證電郵。如果提示設定 [workers.dev 子網域](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)，揀個未用過嘅名。
-- GitHub 可能要先授權，再安裝 Cloudflare Workers & Pages。搵唔到自己嘅帳戶，揀 [Add GitHub account](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)。
-- [部署按鈕](https://developers.cloudflare.com/workers/platform/deploy-buttons/)會幫你建立資料庫同房間服務。資源名重複先改名。`HOST_PASSWORD` 接受 16 至 256 個字元，請放喺 [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)，唔好寫入 GitHub 或網址。
-- Build command 預設係 `npm run build`，Deploy command 係 `npm run deploy`，後者會先更新 D1 資料表，再執行 `wrangler deploy`。如果畫面顯示 `npx wrangler deploy`，請返嚟撳返安裝掣，確認見到新建 D1 同 `HOST_PASSWORD` 欄位先部署。
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/alex-au-922/harbour-walk)
+
+呢個按鈕會請 Cloudflare 代你建立 GitHub 副本。只喺同一頁見到新建 D1 同 `HOST_PASSWORD` 先用範本設定。如果見到 **Your GitHub authorization has expired**，先核對有冇建立部分資源，再跟[現成副本匯入圖解](docs/CLOUDFLARE.md)。已有副本就直接匯入，唔使再撳呢個掣。
+
+[範本嘅指令同設定](docs/CLOUDFLARE.md#template)
 
 </details>
 
@@ -132,8 +135,8 @@
 
 ## 如果入唔到
 
-- 見唔到 `HOST_PASSWORD` 欄，請發佈者核對範本根目錄有冇 `.dev.vars.example`。部署失敗先開 Workers Builds 嘅紀錄。確認使用新建資料庫，D1 綁定叫 `DB`，Durable Object 綁定叫 `ROOM`、類別叫 `Harbour`，有 `LOGIN_LIMIT` 同 `ASSETS`。保留設定檔內嘅遷移，同時保留按鈕為你填入嘅資料庫 ID。
-- 見到 503，先檢查 Worker 嘅 **Settings → Variables and Secrets**。確認 `HOST_PASSWORD` 係 Secret 並符合長度，同時檢查 `LOGIN_LIMIT` 仍然有綁定。儲存同部署新版本，唔好將值貼入問題報告。登入太多次會暫停一陣，[限速按 Cloudflare 節點計](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)。429 持續就要查每日額度。
+- 用 **From Git repository** 匯入現成副本，部署完成先去新 Worker 設定密碼。見到 503 或者開到房但開唔到煙花，先睇[安裝排錯表](docs/CLOUDFLARE.md#help)。
+- 見到 503，先檢查 Worker 嘅 **Settings → Runtime variables and secrets**。確認 `HOST_PASSWORD` 係 Secret 並符合長度，同時檢查 `LOGIN_LIMIT` 仍然有綁定。儲存同部署新版本，唔好將值貼入問題報告。登入太多次會暫停一陣，[限速按 Cloudflare 節點計](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)。429 持續就要查每日額度。
 - 訪客先核對今場邀請同密碼。見到「房主登入」就重新打開房主傳嚟嘅完整邀請連結，保留 `?join` 部分。舊邀請失效或者房滿要等房主處理。網絡封鎖 WebSocket 亦會令多人房無法連線。
 
 ## 授權
