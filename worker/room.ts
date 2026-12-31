@@ -1,11 +1,10 @@
 import { cityStart, readCityPose } from '../src/city/city.ts'
 import { canBoard, onPlatform, validRide, wheelConflict, wheelTransition, wheelExit, wheelPose, type WheelRide } from '../src/city/wheelTrip.ts'
 import { DurableObject } from 'cloudflare:workers'
-import { relaySignal, currentPreview, type SignalState } from './signal.ts'
 import { nicknameKey, nameProtocol, readNameToken, roomCodeLength, validRoomCode } from './nickname.ts'
 import { chatText } from './chat.ts'
 import { RoomHistory } from './history.ts'
-import { readShow, writeShow, removeShow } from './show.ts'
+import { readShow, writeShow, removeShow, type Show } from './show.ts'
 import { bayOnly } from '../src/city/edition.ts'
 import {
   type Person,
@@ -32,12 +31,43 @@ type Session = {
   second: number
   count: number
   nextChat?: number
-  sync?: number
   owner?: number
+  requestedScore?: boolean
 }
-type Shared = SignalState & { lit: boolean; changed: number; visit?: string; newYearVideo?: string }
+type Shared = Show & { lit: boolean; changed: number; visit?: string }
+function showUpdate(state:Shared,now=Date.now()){
+  if(!state.visit)return {type:'state',now,...state}
+  const {preview,previewLength,presenter,video,newYearVideo}=state
+  return {type:'state',now,preview,previewLength,presenter,video,newYearVideo}
+}
 type ActiveVisit = { visit:string; closesAt:number; chat:boolean; show:boolean }
-type Bindings = { DB:D1Database }
+type Bindings = { DB:D1Database; ASSETS:Fetcher }
+const scoreLimit=4*1024*1024, frameSize=128*1024
+// Never resolve a client URL or follow redirects. The fixed asset is the
+// bundled original score. Check the complete body before promising its size.
+async function readScore(assets:Fetcher){
+  const response=await assets.fetch(new Request('https://room.internal/harbour-lights.mp3',{redirect:'manual'}))
+  const length=response.headers.get('Content-Length')
+  const expected=length===null?undefined:Number(length)
+  const type=response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+  if(response.status!==200||!response.body||
+    (type&&type!=='audio/mpeg'&&type!=='audio/mp3'&&type!=='application/octet-stream')||
+    (expected!==undefined&&(!Number.isSafeInteger(expected)||expected<=0||expected>scoreLimit))){
+    await response.body?.cancel()
+    return
+  }
+  const bytes=new Uint8Array(expected??scoreLimit)
+  const reader=response.body.getReader()
+  let size=0
+  for(;;){
+    const {done,value}=await reader.read()
+    if(done)break
+    if(value.byteLength>bytes.length-size){await reader.cancel();return}
+    bytes.set(value,size)
+    size+=value.byteLength
+  }
+  if(size&&(expected===undefined||size===expected))return bytes.subarray(0,size)
+}
 // Separate from the public room snapshot, chat log and per-socket metadata.
 // Only a confirmed owner needs the recoverable code after a cold start.
 type Invitation = { visit:string; code:string; misses:[number,string][] }
@@ -126,11 +156,46 @@ export class Harbour extends DurableObject<Bindings> {
   private get needsShow() {
     return this.savedShow && !this.state.preview && !this.state.newYearVideo
   }
-  private restoreShow() {
+  private showError(socket=this.hostSocket()) {
+    try { socket?.send(JSON.stringify({type:'show-error',reason:'storage'})) } catch { /* host left */ }
+  }
+  private async retryShow() {
+    const at=Date.now()+30000
+    this.ctx.storage.kv.put('showRetry',at)
+    await this.wakeBy(at)
+  }
+  private restoreShow(explicit=false) {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const show = await readShow(this.env.DB, this.ctx.id.toString(), 0)
+      const retry=this.ctx.storage.kv.get<number>('showRetry')
+      if(retry && retry>Date.now() && !explicit)return false
+      let show
+      try {
+        show=await readShow(this.env.DB, this.ctx.id.toString(), 0)
+      } catch {
+        // A rejected concurrency gate restarts the whole object. Keep access
+        // and chat available, but never edit an unread reservation.
+        if(!retry||explicit)this.showError()
+        await this.retryShow()
+        return false
+      }
       if (show) Object.assign(this.state, show)
       else { this.savedShow = false; this.markVisit() }
+      if(retry){
+        this.ctx.storage.kv.delete('showRetry')
+        // D1 may still contain an expired preview awaiting housekeeping.
+        // Filter the recovery message without consuming the cleanup work.
+        const current={...this.state}, now=Date.now()
+        this.finishPast(now,current)
+        // A host admitted during an outage did not know the show's epoch.
+        const host=this.hostSocket()
+        if(host){
+          const session=host.deserializeAttachment() as Session
+          session.owner=current.preview
+          host.serializeAttachment(session)
+        }
+        this.announce(showUpdate(current,now))
+      }
+      return true
     })
   }
   private hostSocket() {
@@ -208,6 +273,7 @@ export class Harbour extends DurableObject<Bindings> {
     this.savedShow = false
     delete this.state.visit
     this.ctx.storage.kv.delete('active')
+    this.ctx.storage.kv.delete('showRetry')
     this.invite=undefined
     this.ctx.storage.kv.delete('invitation')
     this.ctx.storage.kv.delete('wheelReturns')
@@ -276,7 +342,7 @@ export class Harbour extends DurableObject<Bindings> {
       else if(id<0) socket.close(4008,'full')
       else socket.close(4011,'nickname taken')
     } else {
-      if (this.needsShow) await this.restoreShow()
+      const loaded=!this.needsShow||await this.restoreShow()
       if (this.finishPast(now)) await this.save()
       if (host && !this.state.visit) {
         delete this.state.newYearVideo
@@ -312,10 +378,23 @@ export class Harbour extends DurableObject<Bindings> {
         }),
       )
       this.announce({ type: 'join', p }, socket)
+      if(host&&!loaded)this.showError(socket)
       if (host && peers.length) this.announce({type:'deadline',closesAt:this.closesAt,hostOnline:true},socket)
       await this.wakeBy(city ? Math.min(expires,this.closesAt) : expires)
     }
     return reply()
+  }
+  private async sendScore(socket:WebSocket,s:Session){
+    const bytes=await readScore(this.env.ASSETS).catch(()=>undefined)
+    // Do not hold the room lock during asset I/O. Other messages, a close or
+    // a new visit may have arrived while the binding was serving the file.
+    const now=Date.now()
+    if(socket.readyState!==1||!s.visit||s.visit!==this.state.visit||now>=s.expires||now>=this.closesAt)return
+    try {
+      socket.send(JSON.stringify({type:'score',size:bytes?.length??0}))
+      if(bytes)for(let offset=0;offset<bytes.length;offset+=frameSize)
+        socket.send(bytes.subarray(offset,offset+frameSize))
+    } catch { /* transport closed during delivery */ }
   }
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
     const s = socket.deserializeAttachment() as Session,
@@ -331,7 +410,7 @@ export class Harbour extends DurableObject<Bindings> {
       return
     }
     // 160 JSON-escaped surrogate pairs can take 1920 characters before the envelope.
-    if (typeof data !== 'string' || data.length > (s.city ? 8192 : 512)) {
+    if (typeof data !== 'string' || data.length > (s.city ? 2048 : 512)) {
       socket.close(1009, 'invalid size')
       return
     }
@@ -350,6 +429,13 @@ export class Harbour extends DurableObject<Bindings> {
     } catch {
       socket.serializeAttachment(s)
       if (data.length > 512) socket.close(1009, 'invalid size')
+      return
+    }
+    if(s.city&&m?.type==='score'&&data.length<=512){
+      const already=s.requestedScore
+      s.requestedScore=true
+      socket.serializeAttachment(s)
+      if(!already)await this.sendScore(socket,s)
       return
     }
     // Record the new pose and rate counter together. Ordinary movement only
@@ -419,20 +505,16 @@ export class Harbour extends DurableObject<Bindings> {
       this.announce({type:'deadline',closesAt:this.closesAt,hostOnline:true})
       return
     }
-    if (s.city && !s.host && (m?.type==='show' || m?.type==='stop-show' || m?.type==='new-year-video')) {
-      socket.send(JSON.stringify({type:'show-error',reason:'host'}))
-      return
+    if (s.city && (m?.type==='show' || m?.type==='stop-show' || m?.type==='new-year-video')) {
+      if(!s.host){
+        socket.send(JSON.stringify({type:'show-error',reason:'host'}))
+        return
+      }
+      if(this.needsShow){
+        if(!await this.restoreShow(true))return
+        s.owner=this.state.preview
+      }
     }
-    if (this.needsShow && ['show','stop-show','new-year-video','signal','sync'].includes(m?.type))
-      await this.restoreShow()
-    if (m?.type === 'signal' && s.city) {
-      const recipient = this.peers(socket).find(v => v.session.p.id === m.to)
-      if (!recipient || !this.hasHost(this.state.preview)) return
-      const line = relaySignal(m,s,recipient.session,this.state,now)
-      if (line) recipient.socket.send(JSON.stringify(line))
-      return
-    }
-    if (data.length>2048) { socket.close(1009,'invalid size');return }
     // Only the identifier is shared. It survives a rehearsal but expires
     // with this visit. A client must opt in to this exact ID before loading it.
     if (m?.type === 'new-year-video' && s.city && s.host) {
@@ -441,12 +523,13 @@ export class Harbour extends DurableObject<Bindings> {
         return
       }
       if ((m.video ?? undefined) === this.state.newYearVideo) {
-        socket.send(JSON.stringify({type:'state', ...this.state, now}))
+        socket.send(JSON.stringify(showUpdate(this.state,now)))
         return
       }
+      const previous={...this.state}
       if (m.video===null) delete this.state.newYearVideo
       else this.state.newYearVideo=m.video
-      await this.save()
+      if(!await this.save(previous))return
       if (m.video) await this.wakeBy(midnight+liveLength)
       return
     }
@@ -481,9 +564,6 @@ export class Harbour extends DurableObject<Bindings> {
       this.announce({ type: 'chat', n, id: s.p.id, text, at: now, nickname:s.p.nickname })
     } else if (data.length > 512) {
       socket.close(1009, 'invalid size')
-    } else if (m?.type === 'sync' && s.city) {
-      s.sync=m.enabled===true && m.show===this.state.preview && currentPreview(this.state,now) ? m.show : 0
-      socket.serializeAttachment(s)
     } else if (m?.type === 'ping' && Number.isSafeInteger(m.t)) {
       socket.send(JSON.stringify({ type: 'pong', now, t: m.t }))
     } else if (m?.type === 'show') {
@@ -495,15 +575,16 @@ export class Harbour extends DurableObject<Bindings> {
         return
       }
       const preview=now+showLead(video)
+      const previous=this.state
       this.state={...this.state,preview,previewLength:length,presenter:s.p.id,video}
-      s.sync=0
+      if(!await this.save(previous))return
       s.owner=preview
       socket.serializeAttachment(s)
-      await this.save()
       await this.wakeBy(preview+length)
     } else if (m?.type === 'stop-show' && s.city && m.show===this.state.preview && s.owner===m.show && this.state.presenter===s.p.id) {
+      const previous={...this.state}
       this.clearShow()
-      await this.save()
+      await this.save(previous)
     } else if (
       m?.type === 'lights' &&
       !s.city &&
@@ -516,60 +597,75 @@ export class Harbour extends DurableObject<Bindings> {
       await this.save()
     }
   }
-  private hasHost(epoch:number) {
-    return epoch>0&&this.peers().some(v=>v.session.owner===epoch && v.session.p.id===this.state.presenter)
+  private clearShow(state=this.state){
+    state.preview=0
+    state.previewLength=shortLength
+    state.presenter=-1
+    delete state.video
   }
-  private clearShow(){
-    this.state.preview=0
-    this.state.previewLength=shortLength
-    this.state.presenter=-1
-    delete this.state.video
-  }
-  private finishPast(now:number) {
+  private finishPast(now:number,state=this.state) {
     let expired=false
-    if (this.state.newYearVideo && now>=midnight+liveLength) {
-      delete this.state.newYearVideo
+    if (state.newYearVideo && now>=midnight+liveLength) {
+      delete state.newYearVideo
       expired=true
     }
-    if(this.state.preview && now>=this.state.preview+this.state.previewLength){
-      this.clearShow()
+    if(state.preview && now>=state.preview+state.previewLength){
+      this.clearShow(state)
       return true
     }
     return expired
   }
-  async save() {
+  private async save(previous?:Shared) {
     if (this.state.visit) {
       // A room has at most one checkpoint. Only the host can change it.
       // Serialize the infrequent transitions so a late save cannot resurrect a closed room.
-      await this.ctx.blockConcurrencyWhile(async () => {
+      const accepted=await this.ctx.blockConcurrencyWhile(async () => {
         const saved = !!(this.state.preview || this.state.newYearVideo)
-        if (!saved && !this.savedShow) return
+        if (!saved && !this.savedShow) return true
         // Mark before INSERT and clear after DELETE, so interrupted writes
         // can always be cleaned up on the next incarnation of this object.
-        if (!saved) {
+        if (!saved&&!previous) {
           this.savedShow=false
           this.markVisit()
           this.ctx.storage.kv.put('retire',true)
           if (!await this.retireShow()) await this.wakeBy(Date.now()+60000)
-          return
+          return true
         }
-        if (!this.savedShow) {
+        const first=!this.savedShow
+        if (first) {
           // Until the previous row has gone, never associate it with this visit.
-          if (!await this.retireShow()) {
-            this.clearShow()
-            delete this.state.newYearVideo
-            this.hostSocket()?.send(JSON.stringify({type:'show-error',reason:'storage'}))
-            return
-          }
+          if (!await this.retireShow()) return false
           this.savedShow=true
           this.markVisit()
         }
-        await writeShow(this.env.DB, this.ctx.id.toString(), this.state)
+        try {
+          await writeShow(this.env.DB, this.ctx.id.toString(), this.state)
+        } catch {
+          if(first){
+            // The remote result may be ambiguous. Do not load a rejected
+            // first show, even if its INSERT reached D1 before the failure.
+            this.savedShow=false
+            this.markVisit()
+            this.ctx.storage.kv.put('retire',true)
+            await this.wakeBy(Date.now()+60000)
+          }
+          return false
+        }
+        if(!saved){this.savedShow=false;this.markVisit()}
+        return true
       })
+      if(!accepted){
+        if(previous)this.state=previous
+        else await this.retryShow()
+        this.showError()
+        return false
+      }
+      if(this.ctx.storage.kv.get('showRetry'))this.ctx.storage.kv.delete('showRetry')
     } else if (!bayOnly) {
       await this.ctx.storage.put('show', this.state)
     }
-    this.announce({ type: 'state', ...this.state, now: Date.now() })
+    this.announce(showUpdate(this.state))
+    return true
   }
   private async wakeBy(when:number) {
     const current=await this.ctx.storage.getAlarm()
@@ -589,8 +685,11 @@ export class Harbour extends DurableObject<Bindings> {
         if (socket.readyState===1) socket.close(4001,'session expired')
       } else if (socket.readyState===1) next=Math.min(next,s.expires)
     }
+    const retry=this.ctx.storage.kv.get<number>('showRetry')
+    const pendingWrite=retry&&retry<=now&&!this.needsShow
     if (this.needsShow) await this.restoreShow()
-    if (this.finishPast(now)) await this.save()
+    if (this.finishPast(now)||pendingWrite) await this.save()
+    next=Math.min(next,this.ctx.storage.kv.get<number>('showRetry')??Infinity)
     if (this.state.newYearVideo) next=Math.min(next,midnight+liveLength)
     if (this.state.preview) next=Math.min(next,this.state.preview+this.state.previewLength)
     // finishPast() can have queued an earlier retry if D1 was unavailable.

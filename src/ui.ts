@@ -166,7 +166,7 @@ export function panels(room: Room, controls: Pick<Controls,'home'|'board'|'findS
         ? '匯演進行中，大家可以自己揀位置同角度。'
         : countdown
           ? '1月1號零時煙花就嚟開始。'
-          : room.city && !room.canHost ? '等房主開始匯演。開場後可以跟住一齊聽配樂。' : title
+          : room.city && !room.canHost ? '等房主開始匯演。配樂會自動跟房主播放，可以喺選單調音量或靜音。' : title
       $('startShow').hidden = !!display || countdown || (room.city && !room.canHost)
       $('schedule').hidden = now > midnight + liveLength
       lastState = panel

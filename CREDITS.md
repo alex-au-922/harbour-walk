@@ -41,3 +41,7 @@
 - [中環海濱冬日活動](https://www.discoverhongkong.com/tc/events/hong-kong-winterfest/winter-wonderland-in-central.html)提供燈飾氣氛參考。聖誕樹、花環同投影嘅位置同圖案有藝術調整。
 - 日照角度按[美國海軍天文台太陽近似公式](https://aa.usno.navy.mil/faq/sun_approx)同[恆星時](https://aa.usno.navy.mil/faq/GAST)估算。日出、過中天、日落同月出時間比對香港天文台 [2026](https://www.hko.gov.hk/en/gts/astron2026/files/HKO_almanac_2026.pdf#page=20) 及 [2027 年曆](https://www.hko.gov.hk/en/gts/astron2027/files/HKO_almanac_2027.pdf#page=6)。時間按香港時區顯示，天氣同雲層屬場景創作。
 - 月球位置使用 Jean Meeus《Astronomical Algorithms》第 47 章嘅主要週期項近似計算。[觀測地點](https://www.weather.gov.hk/en/gts/astronomy/astro_portal.html)同[月出月落對照時間](docs/CITY.md#月相同月光)取自香港天文台。地平線折射採用[美國海軍天文台嘅標準近似值](https://aa.usno.navy.mil/faq/RST_defs)。
+
+## 煙花配樂
+
+《Harbour Lights》為維港漫遊製作，使用 OpenAI Sound 生成嘅兩分鐘原創器樂。遊戲用 MP3 循環播放。房主另外指定嘅 YouTube 影片由官方播放器播放，唔會收錄喺遊戲包。

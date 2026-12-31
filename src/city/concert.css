@@ -16,7 +16,6 @@
 .city #display #schedule,.city #display label{font-size:13px}
 .city #display #schedule{margin-bottom:10px;color:#ccd9e6}
 .city #display label{gap:7px}
-.city #display input[type=checkbox]{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:var(--gold)}
 .concert-row,.edit-time,#length-options{display:flex;align-items:center;gap:6px}
 .concert-row{margin:11px 0;gap:10px;font-variant-numeric:tabular-nums}
 .concert-row b{font-weight:580;font-size:14px;flex-shrink:0}
@@ -35,8 +34,6 @@
 #display #trial-note[data-state=error],#display #reserve-warning{color:#ffc39e}
 #display #trial-note[data-state=ok]{color:#a6ebc4}
 #display #reserve-year{background:#fbd38210;border:1px solid #fbd38244}
-#p2p-box>summary{font-size:13px;cursor:pointer;color:#c5d5e5}
-#p2p-box[open] label{margin-top:10px;display:flex;align-items:center}
 @media(max-width:415px){
   #video-select .concert-row{gap:6px}
   #show-url{padding-inline:8px}
@@ -44,22 +41,16 @@
   #trial-video{padding-inline:9px}
 }
 #show-url::placeholder{color:#b5c2d3}
-#p2p-box{padding-top:11px;margin-top:14px;border-top:1px solid #cae3ff2e}
-#direct-status{margin-left:auto;font-size:12px;color:#ffe3a3}
 #concert-error{color:#ffb393;margin-top:9px;font-size:14px}
 #show-progress{flex:1;min-width:70px;accent-color:#ffce76;height:7px}
 .city #display #stop-show{color:#ffbca7}
-#music-invite{position:absolute;top:74px;left:50%;translate:-50% 0;padding:9px 15px;background:#101e31eb;border:1px solid #fed78d7a;color:#ffdf97;font-size:14px;font-weight:600;white-space:nowrap}
 #music-dock{position:fixed;right:max(19px,env(safe-area-inset-right));top:calc(max(18px,env(safe-area-inset-top)) + 62px);width:min(356px,calc(100vw - 32px));border:1px solid #c9e2ff42;background:#08192ef7;box-shadow:0 9px 26px #03081954;border-radius:16px 16px 2px 2px;color:#fff}
 #music-tools{display:flex;align-items:center;height:42px;padding:0 6px 0 13px;gap:8px;font-size:13px}
 #music-status{margin-right:auto;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}
 #music-follow{font-weight:600;color:var(--gold);height:36px}
-#music-close{height:34px;width:34px}
-#music-close svg{height:17px;width:17px}
 #music-media iframe{display:block;width:100%;border:none}
 #music-media iframe{height:201px;min-height:200px}
 @media(max-width:850px),(pointer:coarse){
-  #music-invite{top:calc(max(20px,env(safe-area-inset-top)) + 145px)}
   #music-dock{top:max(34vh,168px);right:14px;width:min(300px,calc(100vw - 28px))}
 }
 @media(max-width:490px){
@@ -86,4 +77,3 @@
 
 #reserved-year{padding:12px 14px;margin-top:10px;border:1px solid #f5cd8052;border-radius:12px;background:#f7d48a09;font-size:14px}
 #reserved-year b,#reserve-year{color:var(--gold)}
-#reserved-year label{display:flex;align-items:center;margin-top:9px;line-height:1.45}

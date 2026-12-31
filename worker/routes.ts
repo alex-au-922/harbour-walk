@@ -29,6 +29,7 @@ export async function serve(req: Request, env: Env, expires: number, canHost:boo
     })
   }
   const match = /^\/r\/([^/]+)(\/socket)?\/?$/.exec(url.pathname)
+  const score=url.pathname==='/harbour-lights.mp3'
   if (match) {
     const [, name, ws] = match
     if (!slug.test(name)) return deny(403)
@@ -74,6 +75,9 @@ export async function serve(req: Request, env: Env, expires: number, canHost:boo
     }
     url.pathname = '/'
     url.search = ''
+  } else if (score) {
+    if(req.headers.has('Origin')&&req.headers.get('Origin')!==url.origin)return deny(403)
+    url.search=''
   } else if (bayOnly) {
     if (!/^\/(?:assets\/(?:[\w-]+\.(?:js|css)|quay-talk-[\w-]+\.mp3|vision_wasm_module_internal-[\w-]+\.wasm|face_landmarker-[\w-]+\.task|shore-[a-f0-9]{24}\.bin)|city\/bay\/paths\.bin|star\.svg)$/.test(url.pathname)) return deny(404)
   } else if (!/^\/(assets\/[\w.-]+|city\/(bay\/(?:paths|shore|walls|trees|fronts|layers)|blocks|elevation|horizon|paths|shore|walls|trees|fronts|layers|detail\/11-(sw|nw|se|ne)-\d+[a-d]\/[\w-]+)\.bin|[\w-]+\.(webp|svg))$/.test(url.pathname)) return deny(404)
@@ -92,6 +96,10 @@ export async function serve(req: Request, env: Env, expires: number, canHost:boo
     : 'private, no-store')
   if(response.ok&&url.pathname.endsWith('.wasm'))response.headers.set('Content-Type','application/wasm')
   if(response.ok&&url.pathname.endsWith('.task'))response.headers.set('Content-Type','application/octet-stream')
+  if(score){
+    response.headers.set('Cross-Origin-Resource-Policy','same-origin')
+    if(response.ok)response.headers.set('Content-Type','audio/mpeg')
+  }
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('Referrer-Policy', 'no-referrer')
   response.headers.set(

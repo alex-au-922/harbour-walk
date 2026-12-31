@@ -1,6 +1,12 @@
-import type { SignalState } from './signal.ts'
-
-type Show = SignalState & {newYearVideo?: string}
+// The room clock is authoritative. Only video identifiers accompany the
+// schedule. The presenter is the owner seat used by the stop controls.
+export type Show = {
+  preview: number
+  previewLength: number
+  presenter: number
+  video?: string
+  newYearVideo?: string
+}
 
 export async function readShow(db:D1Database, room:string, presenter:number):Promise<Show|null> {
   const row = await db.prepare(

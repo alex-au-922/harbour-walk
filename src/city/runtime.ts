@@ -93,6 +93,7 @@ export async function runCity(sound=new Ambience(),room=new Room(toast,status,tr
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
     if(document.getElementById('room-ended'))return
+    room.score?.close()
     renderer.setAnimationLoop(null)
     $('loading').hidden=false
     $('loading-progress').hidden=true
@@ -309,7 +310,11 @@ export async function runCity(sound=new Ambience(),room=new Room(toast,status,tr
   const tickPanels=panels(room,controls,()=>{
     if(!encoding)shutter=true
   })
-  const show=concert(controls)
+  const video=concert(controls)
+  const show={
+    ...video,
+    setVolume(value:number){video.setVolume(value);room.score?.setVolume(value)},
+  }
   const mini=minimap(controls)
   const surroundings=entryViews(renderer,scene,drawRange.phone)
   const tickSettings=settings(controls,show,()=>{
@@ -379,6 +384,7 @@ export async function runCity(sound=new Ambience(),room=new Room(toast,status,tr
     const dt=Math.max(0,Math.min(.087,(t-lastTime)*.001))
     lastTime=t
     const display=tickPanels(now)
+    room.score?.tick(now,display)
     show.tick(now,display)
     moveDrones(now,display,controls.reduced,canvas.height)
     moveSymphony(now,display,controls.reduced)

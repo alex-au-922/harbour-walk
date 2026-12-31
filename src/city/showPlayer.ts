@@ -1,5 +1,4 @@
 import { $, toast } from '../ui'
-import { icon } from '../icons'
 import { minuteClock } from './programme'
 
 type Player = {
@@ -24,7 +23,7 @@ type API = {
 }
 let loading:Promise<API>|undefined
 
-// This path runs only after the current visitor chooses YouTube.
+// Only the host’s local trial or a room show with a video needs this API.
 function loadAPI() {
   const w=window as Window & {YT?:API; onYouTubeIframeAPIReady?:()=>void}
   if(w.YT?.Player)return Promise.resolve(w.YT)
@@ -55,10 +54,15 @@ export type Source={video:string}
 
 // The check uses exactly the same visible, privacy-enhanced embed as the
 // performance. Loading the API, or receiving onReady alone, proves nothing.
-function embed(media:HTMLElement,id:string,title:string){
+function embed(media:HTMLElement,id:string,title:string,live=false){
   if(!/^[a-zA-Z0-9_-]{11}$/.test(id))throw new Error('Invalid video ID')
   const frame=document.createElement('iframe')
   const params=new URLSearchParams({enablejsapi:'1',playsinline:'1',origin:location.origin,controls:'1'})
+  if(live){
+    params.set('controls','0')
+    params.set('disablekb','1')
+    params.set('fs','0')
+  }
   frame.src='https://www.youtube-nocookie.com/embed/'+id+'?'+params
   frame.referrerPolicy='strict-origin-when-cross-origin'
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
@@ -172,14 +176,13 @@ export function showPlayer(now:()=>number) {
   dock.setAttribute('aria-label','匯演播放器')
   dock.innerHTML=`<div id="music-tools">
     <span id="music-status" role="status"></span>
-    <button id="music-follow">跟返進度</button>
-    <button id="music-close" aria-label="關閉我嘅播放器">${icon('close')}</button>
+    <button id="music-follow" type="button" hidden disabled>撳一下播放</button>
   </div><div id="music-media"></div>`
   document.body.appendChild(dock)
   const media=$('music-media')
   const status=$('music-status')
   const follow=$<HTMLButtonElement>('music-follow')
-  let epoch=0, end=0, token=0, autoplay=false, retry=false, holding=false
+  let epoch=0, end=0, token=0, autoplay=false, retry=false, holding=false, starting=false
   let video:Player|undefined, prepared:Player|undefined
   let lastSecond=-1, timer=0, deadline=0
   let source:Source|undefined
@@ -194,7 +197,8 @@ export function showPlayer(now:()=>number) {
     token++
     clearTimeout(timer)
     clearTimeout(deadline)
-    autoplay=retry=holding=false
+    autoplay=retry=holding=starting=false
+    follow.hidden=follow.disabled=true
     source=undefined
     lastSecond=-1
     try{prepared?.destroy()}catch{ /* detached frame */ }
@@ -202,68 +206,69 @@ export function showPlayer(now:()=>number) {
     media.replaceChildren()
     dock.hidden=true
   }
-  function prompt(value='撳掣跟返進度'){
+  function blocked(){
+    if(!epoch||!video||now()<epoch||now()>=end||document.hidden)return
+    autoplay=starting=false
     retry=true
-    note(value)
+    follow.hidden=follow.disabled=false
+    note('瀏覽器未能自動播放')
   }
   function error(value:string){
     close()
     toast(value)
   }
-  const ready=()=>!!video
   function align(){
-    if(!epoch||now()<epoch||now()>=end)return
-    if(document.hidden){autoplay=false;return prompt()}
-    // Follow can be tapped while a late join is still loading. Keep one
-    // pending request and read the clock again when the player is ready.
-    if(!ready()){
-      autoplay=true
-      retry=false
-      return note('影片載入中')
-    }
-    autoplay=false
+    if(!epoch||now()<epoch||now()>=end||document.hidden||!video)return
+    autoplay=retry=false
+    follow.hidden=follow.disabled=true
     const time=(now()-epoch)/1000
-    const length=video?.getDuration()??0
-    if(length>0&&time>=length)return prompt('已播完')
-    retry=false
+    const length=video.getDuration()
+    if(length>0&&time>=length)return note('已播完')
     const current=token
-    if(video) {
-      if(Math.abs(video.getCurrentTime()-time)>.35)video.seekTo(time,true)
-      video.playVideo()
-      clearTimeout(timer)
-      timer=window.setTimeout(()=>{
-        if(current===token&&video&&video.getPlayerState()!==1)prompt()
-      },3500)
-    }
+    starting=true
+    if(Math.abs(video.getCurrentTime()-time)>.35)video.seekTo(time,true)
+    video.playVideo()
+    clearTimeout(timer)
+    // Some mobile browsers leave the frame cued without sending a blocked
+    // event. A buffering player is already starting and needs no button.
+    if(starting)timer=window.setTimeout(()=>{
+      if(current!==token||!starting||!video)return
+      const state=video.getPlayerState()
+      if(state===-1||state===5||state===2)blocked()
+    },3500)
   }
   function schedule(){
-    if(!epoch||!autoplay||!ready())return
+    if(!epoch||!autoplay||!video||document.hidden)return
     clearTimeout(timer)
     const remaining=epoch-now()
     if(remaining>0)timer=window.setTimeout(schedule,remaining)
     else align()
   }
   function playing(){
-    // Native controls remain available during the lead-in. Hold an
-    // early play at the gate, then seek using the room clock on cue.
-    if(now()<epoch){
+    // An early native play must still wait for the room's fireworks.
+    if(now()<epoch||document.hidden){
       holding=true
       video?.pauseVideo()
-      autoplay=!document.hidden
+      autoplay=true
       schedule()
       return
     }
-    autoplay=retry=holding=false
+    // A delayed first decoded frame can miss the cue even on a ready
+    // player. Correct that initial delay once using the shared clock.
+    const correct=starting
+    autoplay=retry=holding=starting=false
+    follow.hidden=follow.disabled=true
     clearTimeout(timer)
+    const time=(now()-epoch)/1000
+    if(correct&&video&&time<video.getDuration()&&Math.abs(video.getCurrentTime()-time)>.5)video.seekTo(time,true)
     note('YouTube')
   }
   function stopped(ended:boolean){
-    // The pause we requested may arrive asynchronously. It must not
-    // cancel the pending start, unlike a visitor pausing mid-show.
     if(holding&&!ended){holding=false;return}
-    autoplay=false
+    if(starting&&!ended)return
+    autoplay=starting=false
     clearTimeout(timer)
-    prompt(ended?'已播完':'已暫停')
+    note(ended?'已播完':'已暫停')
   }
   async function open(choice:Source,start:number,length:number){
     close()
@@ -273,12 +278,12 @@ export function showPlayer(now:()=>number) {
     source=choice
     autoplay=true
     dock.hidden=false
-    follow.disabled=now()<epoch
+    follow.hidden=follow.disabled=true
     note('載入中…')
     try{
       const api=await loadAPI()
       if(current!==token)return
-      const frame=embed(media,choice.video,'YouTube 匯演配樂')
+      const frame=embed(media,choice.video,'YouTube 匯演配樂',true)
       deadline=window.setTimeout(()=>{
         if(current===token&&!video)error('YouTube 連線逾時，煙花會繼續。')
       },18000)
@@ -290,7 +295,7 @@ export function showPlayer(now:()=>number) {
           setVolume(volume)
           schedule()
         },
-        onAutoplayBlocked:()=>{if(current===token)prompt()},
+        onAutoplayBlocked:()=>{if(current===token)blocked()},
         onError:({data})=>{
           if(current!==token)return
           error(videoProblem(data)+'煙花會繼續。')
@@ -309,26 +314,20 @@ export function showPlayer(now:()=>number) {
     const sec=Math.floor((time-epoch)/1000)
     if(sec===lastSecond)return
     lastSecond=sec
-    follow.disabled=sec<0
-    if(autoplay&&sec<0)note(minuteClock(-sec*1000)+' 後開始')
+    if(autoplay&&sec<0)note((video?'已準備好 · ':'載入中 · ')+minuteClock(-sec*1000)+' 後開始')
     if(autoplay&&sec>=0)schedule()
-    if(sec<0||retry||autoplay)return
-    const playing=video?.getPlayerState()===1
-    if(!playing)return
-    const elapsed=video?.getCurrentTime()??0
-    // Respect intentional seeks, ad breaks, pauses and local volume choices.
-    if(Math.abs(elapsed-sec)>2)note('可校準進度')
-    else note('YouTube')
+    if(autoplay&&!video&&sec>=0)note('影片載入中')
   }
-  $('music-close').onclick=close
-  follow.onclick=align
+  follow.onclick=()=>{if(retry)align()}
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&epoch){
-      autoplay=false
-      video?.pauseVideo()
-      prompt()
-    }
+    if(!epoch)return
+    if(document.hidden){
+      clearTimeout(timer)
+      if(video?.getPlayerState()===1){holding=true;video.pauseVideo()}
+      starting=false
+      autoplay=!retry
+    }else schedule()
   })
   window.addEventListener('pagehide',close)
-  return {open,close,tick,schedule,setVolume,get source(){return source}}
+  return {open,close,tick,setVolume,get source(){return source}}
 }

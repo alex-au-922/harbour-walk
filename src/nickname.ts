@@ -12,7 +12,7 @@ export function chooseNickname(taken=false,codeError?:string){
   const view=document.createElement('dialog')
   view.id='join-name'
   view.setAttribute('aria-labelledby','join-title')
-  view.setAttribute('aria-describedby','join-note')
+  view.setAttribute('aria-describedby','join-note join-music')
   view.innerHTML=`
     <form autocomplete="off" novalidate>
       <div class="join-mark" aria-hidden="true">
@@ -34,6 +34,7 @@ export function chooseNickname(taken=false,codeError?:string){
       <input id="room-code" type="password" inputmode="text" autocomplete="off" enterkeyhint="go"
         autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="貼上 32 位房間密碼" aria-describedby="code-message" required>
       <small id="code-message" class="warning" role="alert"></small>`:''}
+      <small id="join-music">煙花配樂會自動跟房主播放，揀咗 YouTube 就會連接 YouTube。你可以喺選單調音量或靜音。</small>
       <button type="submit" class="gold">入房</button>
     </form>`
   const input=view.querySelector('input')!,form=view.querySelector('form')!

@@ -35,9 +35,7 @@ body.city #hud{background:none}
 .city #hud #guide{bottom:calc(var(--safe) + 70px);top:auto}
 .city #hud #status,.city #hud #toast {top:max(22px,env(safe-area-inset-top))}
 .city #hud #event{top:max(18px,env(safe-area-inset-top));left:50%;right:auto;translate:-50% 0}
-.city #hud #music-invite{top:max(66px,calc(58px + env(safe-area-inset-top)))}
 .city #hud #toast:not(:empty)~#event{top:max(66px,calc(58px + env(safe-area-inset-top)))}
-.city #hud #toast:not(:empty)~#music-invite{top:max(114px,calc(106px + env(safe-area-inset-top)))}
 .city #settings{
   --thin:1px solid #bfd6ed24;
   position:fixed;inset:max(15px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto auto;

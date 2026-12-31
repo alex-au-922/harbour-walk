@@ -23,8 +23,12 @@ const scripts = emitted.filter(name => name.endsWith('.js'))
 const styles = emitted.filter(name => name.endsWith('.css'))
 const packs = emitted.filter(name => name.endsWith('.bin'))
 assert.ok(scripts.length && styles.length, 'missing application code or styles')
-const shared = ['/star.svg', '/city/bay/paths.bin']
+const scorePath='/harbour-lights.mp3'
+const shared = ['/star.svg', '/city/bay/paths.bin',scorePath]
 for (const path of shared) assert.ok((await stat('dist' + path)).size > 0, path)
+assert.ok((await stat('dist'+scorePath)).size<=4*1024*1024)
+// Test framing with synthetic binary data. No audio is played or fetched.
+const scoreBytes=randomBytes(2*131072+17)
 if (bayOnly) {
   assert.ok(packs.length, 'missing bundled waterfront data')
   const referenced = new Set()
@@ -76,6 +80,8 @@ const opts = {
       if (!staticPaths.has(path)) return new Response('Missing asset', { status: 404 })
       const headers = { ETag: etag }
       if (req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers })
+      if(path===scorePath)return new Response(req.method==='HEAD'?null:scoreBytes,
+        {headers:{...headers,'Content-Type':'audio/mpeg'}})
       return new Response(req.method === 'HEAD' ? null : path, { headers })
     },
   },
@@ -111,7 +117,7 @@ function listen(socket, type) {
   })
 }
 try {
-  for (const path of ['/', '/r/piers', '/central.webp', scripts[0], sample, '/city/bay/paths.bin', '/r/piers/socket']) {
+  for (const path of ['/', '/r/piers', '/central.webp', scripts[0], sample, '/city/bay/paths.bin', scorePath, '/r/piers/socket']) {
     assert.equal((await get(path)).status, 503)
   }
   assert.equal(requested, 0)
@@ -145,6 +151,8 @@ try {
   assert.equal((await get('/.dev.vars',valid)).status,404)
   assert.equal((await get('/.dev.vars.example',valid)).status,404)
   assert.equal((await get('/wrangler.jsonc',valid)).status,404)
+  assert.equal((await get('/other.mp3',valid)).status,404)
+  assert.equal((await get(scorePath,'',false,{headers:{Origin:'https://other.invalid'}})).status,403)
   assert.equal((await get('/r/piers/socket?city=1&area=bay&owner=1','',true)).status,403)
   if (bayOnly) {
     for(const query of ['', '?city=0', '?city=1', '?city=1&area=inland'])
@@ -181,9 +189,13 @@ try {
   assert.match(doc.headers.get('cache-control'), /no-store/)
   const revalidate = 'private, no-cache, must-revalidate'
   for (const path of staticPaths) {
-    const response = await get(path, valid)
+    const response = await get(path, path===scorePath?'':valid)
     assert.equal(response.status, 200, path)
-    assert.equal(await response.text(), path)
+    if(path===scorePath){
+      assert.equal(response.headers.get('Content-Type'),'audio/mpeg')
+      assert.equal(response.headers.get('Cross-Origin-Resource-Policy'),'same-origin')
+      assert.ok(Buffer.from(await response.arrayBuffer()).equals(scoreBytes))
+    }else assert.equal(await response.text(), path)
     assert.equal(response.headers.get('cache-control'), revalidate, path)
     if(path.endsWith('.wasm'))assert.equal(response.headers.get('content-type'),'application/wasm')
     const policy=response.headers.get('content-security-policy')
@@ -278,6 +290,36 @@ try {
   assert.equal(owner.p.id,0)
   assert.ok(owner.host)
   assert.equal((await online).closesAt,host.closesAt)
+  const frames=await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('missing score frames')),10000)
+    const chunks=[]
+    let header=false,size=0
+    function receive({data}){
+      try{
+        if(typeof data==='string'){
+          const message=JSON.parse(data)
+          if(message.type!=='score')return
+          assert.deepEqual(message,{type:'score',size:scoreBytes.length})
+          header=true
+          return
+        }
+        assert.ok(header)
+        const length=data.byteLength??data.size
+        assert.ok(length>0&&length<=131072)
+        size+=length
+        chunks.push(data)
+        if(size<scoreBytes.length)return
+        clearTimeout(timeout)
+        guest.removeEventListener('message',receive)
+        resolve(chunks)
+      }catch(error){clearTimeout(timeout);reject(error)}
+    }
+    guest.addEventListener('message',receive)
+    guest.send(JSON.stringify({type:'score'}))
+  })
+  const binary=await Promise.all(frames.map(async frame=>Buffer.from(frame.arrayBuffer?await frame.arrayBuffer():frame)))
+  assert.ok(Buffer.concat(binary).equals(scoreBytes))
+  console.log('PASS authenticated guest receives bundled score in bounded binary frames')
   const scheduled=packet(guest,'deadline',true), ended=packet(guest,'ended')
   const at=Date.now()+1800
   again.send(JSON.stringify({type:'set-close',at}))

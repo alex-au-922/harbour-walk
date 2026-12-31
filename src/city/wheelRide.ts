@@ -5,7 +5,7 @@ import { toast } from '../ui'
 import { eyeHeight } from './portrait'
 import { aisleX, aisleZ, inAisle, nearWheelSeat, sillZ, wheelDeck, wheelTime, wheelEntering, wheelLocal, onPlatform, returnTime, validRide,
   wheel, wheelBusy, wheelCar, wheelConflict, wheelExit, wheelPoint, wheelPose, wheelSeats,
-  wheelSpot, type WheelRide, type WheelFoot } from './wheelTrip.ts'
+  wheelSpot, wheelFootZ, type WheelRide, type WheelFoot } from './wheelTrip.ts'
 
 export function atGate(p:Person){
   return !p.wheel&&!p.aboard&&!p.onDeck&&p.cabin===undefined&&p.seat===-1&&onPlatform(p.x,p.y!,p.z)
@@ -22,7 +22,9 @@ export class WheelRideControl {
     const p=wheelLocal(me.x,me.z)
     if(p.z>2.25||Math.abs(p.x)>.451)return false
     const to=wheelLocal(me.x+dx,me.z+dz)
-    const inLane=p.z<2.07&&Math.abs(p.x)<=aisleX+.001
+    // Match the track face plus the normal stride radius exactly. A player
+    // stopped on the apron must still be able to walk along the closed gate.
+    const inLane=p.z<2.066&&Math.abs(p.x)<=aisleX+.001
     if(!inLane&&(to.z>=2.2||Math.abs(to.x)>aisleX||to.z>=p.z))return false
     const clock=wheelTime(now)
     const x=clamp(to.x,-aisleX,aisleX)
@@ -93,10 +95,11 @@ export class WheelRideControl {
     const round=(n:number)=>Math.round(n*1000)/1000
     const clock=wheelTime(now),open=q[5]===1&&clock.stop===q[0]&&clock.open
     const x=round(clamp(q[2]+u*step,-aisleX,aisleX))
-    const z=round(clamp(q[3]+v*step,-aisleZ,open?sillZ+.07:Math.max(aisleZ,q[3])))
+    const startZ=wheelFootZ(q,now)
+    const z=round(clamp(startZ+v*step,-aisleZ,open?sillZ+.07:Math.max(aisleZ,startZ)))
     const a=clamp(round(Math.atan2(-u,-v)),-Math.PI,Math.PI)
-    for(const [xx,zz] of [[x,z],[q[2],z],[x,q[3]]]){
-      if(xx===q[2]&&zz===q[3])continue
+    for(const [xx,zz] of [[x,z],[q[2],z],[x,startZ]]){
+      if(xx===q[2]&&zz===startZ)continue
       const next:WheelFoot=[q[0],-1,xx,zz,a]
       if(q[5]===1)next[5]=1
       if(wheelConflict(next,this.room.others.values(),now))continue
@@ -105,10 +108,10 @@ export class WheelRideControl {
         delete me.wheel
         Object.assign(me,wheelPoint(xx,zz),{y:wheelDeck,a:wheel.yaw+a})
         this.room.move(true)
-        return Math.hypot(xx-q[2],zz-q[3])/dt
+        return Math.hypot(xx-q[2],zz-startZ)/dt
       }
       this.room.me.wheel=next
-      return Math.hypot(xx-q[2],zz-q[3])/dt
+      return Math.hypot(xx-q[2],zz-startZ)/dt
     }
     return 0
   }
@@ -136,7 +139,7 @@ export function cabinHeading(ride:WheelRide){
 // A seated player can turn to look out of any window. The orbit stays
 // inside the upright gondola, even at the crest or in portrait orientation.
 export function cabinCamera(camera:PerspectiveCamera,p:Person,now:number,first:boolean,yaw:number,tilt:number,others:ReadonlyMap<number,Person>){
-  const q=p.wheel!,car=wheelCar(q[0],now),seat=wheelSpot(q),standing=inAisle(q)
+  const q=p.wheel!,car=wheelCar(q[0],now),seat=wheelSpot(q,now),standing=inAisle(q)
   if(first||wheelEntering(q,now)){
     camera.position.set(p.x,p.y!+eyeHeight(p,false,now),p.z)
     return true
@@ -157,7 +160,7 @@ export function cabinCamera(camera:PerspectiveCamera,p:Person,now:number,first:b
   // Keep the lens in front of adjacent passengers, including during drags.
   for(const other of others.values()){
     if(other.wheel?.[0]!==q[0])continue
-    const adjacent=wheelSpot(other.wheel),dx=adjacent.x-hx,dz=adjacent.z-hz
+    const adjacent=wheelSpot(other.wheel,now),dx=adjacent.x-hx,dz=adjacent.z-hz
     const along=dz*c-dx*s,across=dx*c+dz*s
     if(along>0&&Math.abs(across)<.36)radius=Math.max(0,Math.min(radius,along-Math.sqrt(.36**2-across**2)))
   }

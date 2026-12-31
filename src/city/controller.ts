@@ -181,7 +181,7 @@ export class CityControls {
     // A controller or laptop never has to look through an on-screen stick.
     let walkFinger=-1,downX=0,downY=0,multi=false,seatPreview=false
     const cancelPreview=()=>{
-      this.benchPointer.clear()
+      this.clearBenchPointer()
       this.clearWheelPointer(true)
       if(seatPreview)this.seats.clear()
       seatPreview=false
@@ -242,6 +242,7 @@ export class CityControls {
       const a=this.pointers.get(e.pointerId)
       if(!a){
         if(e.pointerType==='mouse'&&!$('hud').hidden){
+          this.benchCursor=false
           if(this.room.me.wheel){
             const i=this.aimWheel(e),busy=i>=0&&this.ride.busy(this.room.me.wheel[0],i,this.room.now())
             this.showWheelCursor(i,busy)
@@ -256,6 +257,7 @@ export class CityControls {
             return
           }
           const hit=this.pick(e)
+          this.benchCursor=hit>=0
           canvas.style.cursor=hit>=0&&this.busyBench(hit)?'not-allowed':hit!==-1?'pointer':''
           canvas.title=hit<=-2?'搭天星小輪':hit<0?'':this.busyBench(hit)?'已有人坐':this.room.me.seat===hit?'起身':'坐低'
         }
@@ -274,7 +276,7 @@ export class CityControls {
       a.set(e.clientX,e.clientY)
     }
     canvas.onpointerleave=()=>{
-      this.benchPointer.clear()
+      this.clearBenchPointer()
       this.clearWheelPointer(true)
     }
     canvas.onpointercancel=canvas.onlostpointercapture=e=>{
@@ -438,6 +440,15 @@ export class CityControls {
     if(!this.fitting&&(this.first||this.altitude))toast(kind?{peace:'擺咗個 V 字',point:'指向前面',clap:'拍手',heart:'比心',bow:'鞠躬',cheer:'歡呼',dance:'跳舞'}[kind]:'向朋友揮手')
   }
   readonly benchPointer=new BenchPointer()
+  private benchCursor=false
+  private clearBenchPointer(){
+    this.benchPointer.clear()
+    if(this.benchCursor){
+      const canvas=$('world')
+      canvas.style.cursor='';canvas.title=''
+      this.benchCursor=false
+    }
+  }
   private aimBench(e:PointerEvent){
     if(this.spectator||this.altitude||this.posing)return -1
     return this.benchPointer.point(this.nearSeats(),this.camera,e.clientX,e.clientY,this.busyBench,this.obstruction)
@@ -618,7 +629,7 @@ export class CityControls {
     const p=this.room.me,s=citySeats[i]
     if(!s||p.wheel||!this.benches.exit(this.atlas,this.coast,i))return
     if(this.busyBench(i)){toast('呢個位有人坐緊');return}
-    this.benchPointer.clear()
+    this.clearBenchPointer()
     this.stop();this.zoom(0)
     this.framing=undefined;this.spectator=undefined
     this.faceBench(i)
@@ -630,7 +641,7 @@ export class CityControls {
   private rise(){
     const p=this.room.me,exit=this.benches.exit(this.atlas,this.coast,p.seat)
     if(!exit)return false
-    this.benchPointer.clear()
+    this.clearBenchPointer()
     Object.assign(p,exit,{seat:-1,jump:0})
     this.room.move(true)
     return true
@@ -1336,12 +1347,13 @@ export class CityControls {
     this.room.move()
     this.guideCamera(now,dt)
     if(this.benchPointer.pointed>=0){
-      if(this.altitude||this.spectator||this.posing||$('hud').hidden)this.benchPointer.clear()
+      if(this.altitude||this.spectator||this.posing||$('hud').hidden)this.clearBenchPointer()
       else{
         const pointer=this.benchPointer,id=pointer.pointed,busy=pointer.occupied
         pointer.update(this.nearSeats(),this.busyBench,this.pointers.size?undefined:this.camera,this.obstruction)
         if(pointer.pointed!==id||pointer.occupied!==busy){
           const canvas=$('world')
+          this.benchCursor=pointer.pointed>=0
           canvas.style.cursor=pointer.occupied?'not-allowed':pointer.pointed<0?'':'pointer'
           canvas.title=pointer.occupied?'已有人坐':pointer.pointed<0?'':this.room.me.seat===pointer.pointed?'起身':'坐低'
         }

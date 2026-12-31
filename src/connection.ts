@@ -1,8 +1,9 @@
-import { start, type Person, slug, shortLength, liveLength, canPreview, showLead, activeShow, canSetNewYearTrack } from './world'
+import { start, type Person, slug, shortLength, liveLength, canPreview, showLead, activeShow, canSetNewYearTrack, videoId } from './world'
 import { currentLook, firstRoomLook } from './lookStorage'
 import {bay} from './city/coverage'
 import { cityStart } from './city/city'
 import { PeerMotion } from './city/motion'
+import { HarbourScore } from './city/harbourScore.ts'
 import { validRide, wheelExit, sameCar, inAisle, type WheelRide } from './city/wheelTrip'
 import { nameProtocol, nameToken, validRoomCode } from '../worker/nickname.ts'
 import { chooseNickname, forgetCode, visitCode, visitName } from './nickname.ts'
@@ -46,12 +47,13 @@ export class Room {
   presenter = -1
   video?: string
   newYearVideo?: string
-  onSignal?: (event: { type: 'signal' | 'reset' | 'show-error';reason?:string } | { type:'left'; id:number }) => void
+  readonly score?:HarbourScore
+  onShowEvent?: (event: {type:'reset'} | {type:'show-error'; reason?:string}) => void
   private readShow(m: { preview:number; previewLength?:number; presenter?:number; video?:string }) {
     this.preview = m.preview
     this.previewLength = m.previewLength ?? shortLength
     this.presenter = m.presenter ?? -1
-    this.video = m.video
+    this.video = videoId(m.video) ? m.video : undefined
   }
   visit=new URLSearchParams(location.search).get('join')||''
   host=false
@@ -67,6 +69,7 @@ export class Room {
   private finish(message:string) {
     if(this.ended)return
     this.ended=message
+    this.score?.close()
     this.admit(false)
     this.roomCode=undefined
     if(this.city)forgetCode()
@@ -79,7 +82,7 @@ export class Room {
     this.newYearVideo=undefined
     this.readShow({preview:0})
     this.onChat?.({type:'reset'})
-    this.onSignal?.({type:'reset'})
+    this.onShowEvent?.({type:'reset'})
     this.onEnded?.(message)
   }
   setCloseAt(at:number) {
@@ -137,12 +140,13 @@ export class Room {
   constructor(alert: (text: string) => void, status: (text: string) => void, readonly city = false) {
     if (city) {
       this.me = Object.assign(cityStart(),currentLook())
+      if(typeof AudioContext!=='undefined')this.score=new HarbourScore(this)
     }
     this.alert = alert
     this.status = status
     const name = location.pathname.split('/')[2]
     if (name && slug.test(name)) this.name = name
-    if (this.solo){this.admit(true);return}
+    if (this.solo){this.score?.admit();this.admit(true);return}
     this.connect()
     window.addEventListener('pagehide', () => {
       this.stopping = true
@@ -183,10 +187,18 @@ export class Room {
       this.city&&visitName?[nameProtocol,nameToken(visitName),
         ...(this.visit&&!this.host&&visitCode?['room.'+visitCode]:[])]:undefined,
     ))
+    if(this.city)ws.binaryType='arraybuffer'
     ws.onmessage = (msg) => {
       if (ws !== this.socket || this.ended) return
+      if(typeof msg.data!=='string'){
+        if(this.connected&&msg.data instanceof ArrayBuffer)this.score?.fragment(msg.data)
+        return
+      }
       const m = JSON.parse(msg.data)
       switch (m.type) {
+        case 'score':
+          if(this.connected)this.score?.header(m.size)
+          break
         case 'ended':
           if(this.city) {
             this.finish('房間已經關閉。')
@@ -219,7 +231,7 @@ export class Room {
           this.clockDelta = m.now - Date.now()
           this.onDeadline?.()
           this.lit = m.lit
-          this.newYearVideo=m.newYearVideo
+          this.newYearVideo=videoId(m.newYearVideo)?m.newYearVideo:undefined
           this.readShow(m)
           this.restricted = m.restricted
           // Keep an open wardrobe and its undo snapshot on the same look.
@@ -244,6 +256,7 @@ export class Room {
           for (const p of m.peers) this.observe(p)
           if(this.city)this.onChat?.({type:'ready'})
           this.synchronise()
+          this.score?.admit(()=>this.send({type:'score'}))
           this.ping = window.setInterval(this.synchronise.bind(this), 30000)
           break
         case 'deadline':
@@ -321,11 +334,9 @@ export class Room {
         case 'left':
           this.others.delete(m.id);this.tracks.delete(m.id)
           this.onChat?.(m)
-          this.onSignal?.(m)
           break
-        case 'signal':
         case 'show-error':
-          if (this.city) this.onSignal?.(m)
+          if (this.city) this.onShowEvent?.(m)
           break
         case 'chat':
         case 'chat-history':
@@ -333,19 +344,21 @@ export class Room {
           if (this.city) this.onChat?.(m)
           break
         case 'state':
-          this.newYearVideo=m.newYearVideo
+          this.newYearVideo=videoId(m.newYearVideo)?m.newYearVideo:undefined
           this.readShow(m)
-          this.lit = m.lit
+          this.score?.tick()
+          if(typeof m.lit==='boolean')this.lit=m.lit
           break
       }
     }
     ws.onclose = (e) => {
       if (ws !== this.socket) return
       this.connected = false
+      this.score?.disconnect()
       this.roomCode=undefined
       this.others.clear();this.tracks.clear()
       this.onChat?.({ type: 'reset' })
-      this.onSignal?.({ type: 'reset' })
+      this.onShowEvent?.({ type: 'reset' })
       clearInterval(this.ping)
       if (this.stopping) return
       if(this.city&&this.host&&(e.code===4012||e.code===4013))
@@ -389,9 +402,6 @@ export class Room {
   private send(item: unknown) {
     if (this.connected && this.socket?.readyState === 1) this.socket.send(JSON.stringify(item))
   }
-  signal(m:unknown) {
-    if (this.city) this.send(m)
-  }
   setNewYearTrack(video:string|null) {
     if(!this.city || !this.canHost || !canSetNewYearTrack(this.now(),video))return false
     if (this.solo) this.newYearVideo=video??undefined
@@ -402,7 +412,7 @@ export class Room {
   beginShow(length = liveLength, video?:string) {
     const now = this.now()
     if (!this.canHost){ this.alert('只有房主可以開場'); return false }
-    if (!this.city || !canPreview(now, length, video) || activeShow(now, this.preview, this.previewLength)) {
+    if (!this.city || (video!==undefined&&!videoId(video)) || !canPreview(now, length, video) || activeShow(now, this.preview, this.previewLength)) {
       this.alert('會撞正另一場煙花，試吓縮短時間或者遲啲再開')
       return false
     }

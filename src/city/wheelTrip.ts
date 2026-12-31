@@ -14,8 +14,18 @@ export type WheelFoot=[stop:number,standing:-1,x:number,z:number,facing:number,w
 export type WheelRide=[stop:number,seat:number]|WheelFoot
 export const aisleX=.256,aisleZ=.71,sillZ=1.2
 export function inAisle(q:WheelRide):q is WheelFoot{return q.length===5||q.length===6}
-export function wheelSpot(q:WheelRide){
-  return inAisle(q)?{x:q[2],z:q[3]}:wheelSeats[q[1]]
+// At red, a rider who already stepped across the sill has time to clear
+// the two sliding leaves before they move. Use the same local position for
+// the rider, other clients and the worker, even after a late reconnect.
+// An unboarded player has no WheelFoot and never participates in this step.
+const closeAt=2450,clearMs=280,insideZ=.82
+export function wheelFootZ(q:WheelFoot,now:number){
+  if(q[3]<=insideZ)return q[3]
+  const t=ease((now-q[0]*stopMs-closeAt)/clearMs)
+  return Math.min(q[3],sillZ-(sillZ-insideZ)*t)
+}
+export function wheelSpot(q:WheelRide,now=0){
+  return inAisle(q)?{x:q[2],z:wheelFootZ(q,now)}:wheelSeats[q[1]]
 }
 export function nearWheelSeat(q:WheelFoot,i:number){
   const seat=wheelSeats[i]
@@ -30,7 +40,9 @@ export function wheelConflict(q:WheelRide,others:Iterable<{wheel?:WheelRide}>,no
     if(!validRide(p,now)||(p[0]-q[0])%wheelCount!==0)continue
     if(++riders>=wheelSeats.length)return true
     if(inAisle(q)){
-      if(inAisle(p)&&Math.hypot(q[2]-p[2],q[3]-p[3])<.465)return true
+      // Reserve enough space at the final door line as well. For two feet
+      // clipped to the same limit this is their minimum distance at any time.
+      if(inAisle(p)&&Math.hypot(q[2]-p[2],Math.min(q[3],insideZ)-Math.min(p[3],insideZ))<.465)return true
     }else if(p[1]===q[1])return true
   }
   return false
@@ -55,10 +67,10 @@ export function wheelLocal(x:number,z:number){
 export function wheelTime(ms:number){
   const stop=Math.floor(ms/stopMs),elapsed=ms-stop*stopMs
   // Ease at rest with the brake set. The door is fully closed before rotation.
-  const door=ease(elapsed/550)*ease((3000-elapsed)/550)
+  const door=ease(elapsed/550)*ease((3000-elapsed)/(3000-closeAt-clearMs))
   const angle=(stop%wheelCount+ease((elapsed-3000)/(stopMs-3000)))*step
   const car=(wheelCount-stop%wheelCount)%wheelCount
-  return {stop,car,angle,door,open:elapsed>=550&&elapsed<2450}
+  return {stop,car,angle,door,open:elapsed>=550&&elapsed<closeAt}
 }
 export function nextPickup(ready:number){
   return Math.ceil((ready-690)/stopMs)
@@ -97,7 +109,7 @@ export function wheelCar(stop:number,now:number){
 // so a late peer sees the same entry, without sending world coordinates.
 export const wheelEntering=(q:WheelRide,now:number)=>inAisle(q)&&q[5]!==1&&now-q[0]*stopMs<2110
 export function wheelPose(q:WheelRide,now:number){
-  const car=wheelCar(q[0],now),spot=wheelSpot(q)
+  const car=wheelCar(q[0],now),spot=wheelSpot(q,now)
   if(wheelEntering(q,now)){
     const t=Math.max(0,(now-q[0]*stopMs-600)/1510)
     const z=wheelGateZ(spot.z)+(spot.z-wheelGateZ(spot.z))*t

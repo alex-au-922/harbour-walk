@@ -2,15 +2,30 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
-import {activeShow, midnight} from '../src/world.ts'
+import {activeShow, liveLength, midnight, showLead} from '../src/world.ts'
 
-// Run the real show panel, room clock, HUD and optional signal path. No media,
-// network, external runtime, or WebRTC connection is required to watch a show.
+// Exercise the real show panel and clock with a local recording stand-in.
+// No external player, media request or room connection is created here.
 const stub=source=>({url:'data:text/javascript,'+encodeURIComponent(source),shortCircuit:true})
 const hook=registerHooks({resolve(id,ctx,next){
   if(id.endsWith('.css'))return stub('')
   if(id==='./connection')return stub('export const local=false')
-  if(id==='./showPlayer')return stub('export function videoTrial(){return {active:false,close(){},start(){throw Error("no trial consent")}}} export function showPlayer(){return {tick(){}, close(){}, setVolume(){}, schedule(){}, open(){throw Error("no playback consent")}}}')
+  if(id==='./showPlayer')return stub(`
+    export function videoTrial(){
+      const media=document.media
+      return {active:false,close(){},start(id){media.trials.push(id)},setVolume(v){media.trialVolume=v}}
+    }
+    export function showPlayer(){
+      const media=document.media
+      return {
+        tick(){},close(){media.live=undefined},setVolume(v){media.volume=v},
+        open({video},start,length){
+          media.live={video,start,length}
+          media.cues.push(media.live)
+        }
+      }
+    }
+  `)
   return next(id.startsWith('.')&&!/\.[a-z]+$/.test(id)?id+'.ts':id,ctx)
 }})
 const {panels}=await import('../src/ui.ts')
@@ -18,7 +33,7 @@ const {concert}=await import('../src/city/concert.ts')
 hook.deregister()
 
 function mount(t,{city=true,host=true}={}){
-  const elements=new Map(),signals=[]
+  const elements=new Map(),media={trials:[],cues:[]}
   let markup=readFileSync(new URL('../index.html',import.meta.url),'utf8')
   const element=id=>{
     if(!elements.has(id))elements.set(id,{
@@ -29,8 +44,8 @@ function mount(t,{city=true,host=true}={}){
     return elements.get(id)
   }
   for(const [key,value] of Object.entries({
-    document:{querySelectorAll:()=>[],getElementById:element},matchMedia:()=>({matches:false}),
-    RTCPeerConnection:class{constructor(){assert.fail('connection without consent')}},
+    document:{querySelectorAll:()=>[],getElementById:element,media},matchMedia:()=>({matches:false}),
+    window:{setTimeout(){return 0}},
   })){
     const previous=Object.getOwnPropertyDescriptor(globalThis,key)
     Object.defineProperty(globalThis,key,{value,configurable:true})
@@ -38,9 +53,16 @@ function mount(t,{city=true,host=true}={}){
   }
   let now=midnight-3600_000
   const room={city,canHost:host,connected:true,others:new Map(),me:{id:host?0:1},
-    now:()=>now,signal:m=>signals.push(m),preview:0,presenter:0,previewLength:60000,
-    beginShow(length){
-      room.preview=now+5000
+    now:()=>now,preview:0,presenter:0,previewLength:60000,
+    setNewYearTrack(video){
+      assert.ok(host)
+      room.newYearVideo=video??undefined
+      return true
+    },
+    beginShow(length,video){
+      assert.ok(host)
+      room.video=video
+      room.preview=now+showLead(video)
       room.previewLength=length
       return true
     },
@@ -58,43 +80,133 @@ function mount(t,{city=true,host=true}={}){
     panel?.tick(now,display)
   }
   tick(now)
-  return {element,room,signals,markup,tick}
+  return {element,room,media,markup,tick,panel}
 }
 
-test('the show is a passive status, with optional direct sync collapsed and off',t=>{
-  const {element,room,signals,markup,tick}=mount(t)
+const video='test_A-B123',other='Second-ABC1'
+test('the host has the only track controls and an empty URL leaves playback to the original score',t=>{
+  const {element,room,media,markup,tick}=mount(t)
   assert.match(markup,/<span id="event" role="status"/)
-  assert.doesNotMatch(markup,/id="(?:watch|go-lookout|sea-view|face-show|opening-view)"/)
+  assert.doesNotMatch(markup,/id="(?:watch|go-lookout|sea-view|face-show|opening-view|join-video|follow-year|music-invite|use-rtc|p2p-box)"/)
   assert.equal(element('event').onclick,undefined)
-  assert.match(markup,/<details id="p2p-box">\s*<summary>進階設定/)
-  assert.doesNotMatch(markup,/本機音檔|type="file"/)
+  assert.doesNotMatch(markup,/本機音檔|type="file"|同朋友直接同步/)
+  assert.match(markup,/留空用原創配樂/)
+  assert.match(markup,/預設配樂/)
   assert.match(markup,/試播/)
   assert.match(markup,/留俾1月1號/)
   assert.equal(element('trial-video').disabled,true)
-  assert.match(markup,/STUN/)
-  assert.match(markup,/IP 位址/)
-  assert.doesNotMatch(markup,/<input [^>]*id="use-rtc"[^>]*checked/)
   element('startShow').onclick()
   assert.ok(room.preview)
   tick(room.preview-5000)
   assert.match(element('event').textContent,/倒數/)
+  assert.match(element('show-track').textContent,/原創純音樂/)
   tick(room.preview)
   tick(room.preview+23000)
   assert.equal(element('event').hidden,false)
-  assert.deepEqual(signals,[])
-  const direct=element('use-rtc')
-  direct.checked=true;direct.onchange()
-  direct.checked=false;direct.onchange()
-  assert.deepEqual(signals.map(m=>m.enabled),[true,false])
   tick(room.preview+room.previewLength)
+  assert.equal(element('event').hidden,true)
+  tick(midnight)
+  assert.deepEqual(media.cues,[])
+})
+
+test('a host trial stays local and the manual room cue uses just the validated ID',t=>{
+  const {element,room,media,tick,panel}=mount(t)
+  const url=element('show-url')
+  url.value='https://youtu.be/'+video+'?si=private&t=90'
+  url.oninput()
+  panel.setVolume(27)
+  assert.equal(media.volume,27)
+  assert.equal(media.trialVolume,27)
+  element('trial-video').onclick()
+  assert.deepEqual(media.trials,[video])
+  assert.equal(room.video,undefined)
+  const now=room.now()
+  element('startShow').onclick()
+  assert.equal(room.preview,now+10000)
+  assert.equal(room.video,video)
+  tick(now)
+  tick(now+1000)
+  tick(room.preview)
+  assert.deepEqual(media.cues,[{video,start:room.preview,length:900000}])
+  assert.equal(element('stop-show').hidden,false)
+  panel.setVolume(0)
+  assert.equal(media.volume,0)
+  assert.equal(room.video,video)
+})
+
+for(const offset of [-10000,28200])test('a guest automatically follows the room cue at '+offset+' ms, including reconnect',t=>{
+  const {element,room,media,tick}=mount(t,{host:false})
+  assert.equal(element('show-setup').hidden,true)
+  element('show-url').value='https://youtu.be/'+video
+  for(const id of ['trial-video','reserve-year','remove-year','startShow'])element(id).onclick()
+  assert.deepEqual(media.trials,[])
+  assert.equal(room.preview,0)
+  const start=room.now()+10000
+  Object.assign(room,{preview:start,previewLength:60000,video})
+  tick(start+offset)
+  assert.deepEqual(media.cues,[{video,start,length:60000}])
+  assert.equal(element('stop-show').hidden,true)
+  room.connected=false
+  room.onShowEvent({type:'reset'})
+  tick(start+offset+500)
+  assert.equal(media.live,undefined)
+  room.connected=true
+  tick(start+offset+1000)
+  assert.deepEqual(media.cues,[{video,start,length:60000},{video,start,length:60000}])
+  room.video=other
+  tick(start+offset+1200)
+  assert.deepEqual(media.live,{video:other,start,length:60000})
+  room.video='https://example.invalid'
+  tick(start+offset+1250)
+  assert.equal(media.live,undefined)
+  assert.equal(media.cues.length,3)
+  tick(start+60000)
   assert.equal(element('event').hidden,true)
 })
 
+test('only the latest reserved video cues ten seconds before midnight, even with a stale manual video',t=>{
+  const {element,room,media,tick}=mount(t,{host:false})
+  room.newYearVideo=video
+  tick(midnight-60000)
+  assert.match(element('reserved-id').textContent,/test_A-B123/)
+  assert.equal(element('remove-year').hidden,true)
+  room.newYearVideo=other
+  room.video=video
+  tick(midnight-10001)
+  assert.deepEqual(media.cues,[])
+  for(const d of [-10000,-1,0,1000,899999])tick(midnight+d)
+  assert.deepEqual(media.cues,[{video:other,start:midnight,length:liveLength}])
+  tick(midnight+liveLength)
+  assert.equal(media.live,undefined)
+})
+
+test('the host can undo a reservation and errors release the pending start',t=>{
+  const {element,room,media,tick}=mount(t)
+  element('show-url').value='https://youtu.be/'+video
+  element('reserve-year').onclick()
+  tick(midnight-60000)
+  assert.equal(room.newYearVideo,video)
+  assert.equal(element('remove-year').hidden,false)
+  element('remove-year').onclick()
+  assert.equal(room.newYearVideo,undefined)
+  room.beginShow=()=>true
+  tick(midnight-50000)
+  room.onShowEvent({type:'show-error',reason:'reservation'})
+  assert.match(element('toast').textContent,/未能更改/)
+  tick(midnight+liveLength)
+  element('startShow').onclick()
+  assert.equal(element('startShow').disabled,true)
+  room.onShowEvent({type:'show-error',reason:'storage'})
+  assert.equal(element('startShow').disabled,false)
+  assert.match(element('toast').textContent,/儲存/)
+  assert.deepEqual(media.cues,[])
+})
+
 for(const variant of ['guest','owner','classic'])test('scheduled countdown never steers the '+variant+' view',t=>{
-  const {element,room,signals,tick}=mount(t,{city:variant!=='classic',host:variant!=='guest'})
+  const {element,room,media,tick}=mount(t,{city:variant!=='classic',host:variant!=='guest'})
   if(variant==='classic')element('startShow').onclick()
-  room.newYearVideo='test_A-B123'
+  room.newYearVideo=video
   for(const delta of [-10000,-1,0,100,10000,899999,900000])tick(midnight+delta)
   assert.equal(element('event').hidden,true)
-  assert.deepEqual(signals,[])
+  assert.equal(media.cues.length,variant==='classic'?0:1)
 })

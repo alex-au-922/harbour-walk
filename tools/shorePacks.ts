@@ -71,7 +71,7 @@ export async function shorePacks(waterfront=true,root=resolve('public')):Promise
       for(const chunk of chunks)this.emitFile({type:'asset',fileName:chunk.name,source:chunk.bytes})
       if(!waterfront)return
       // Standalone icon and public path index for attribution / revalidation.
-      for(const fileName of ['star.svg','city/bay/paths.bin'])
+      for(const fileName of ['star.svg','city/bay/paths.bin','harbour-lights.mp3'])
         this.emitFile({type:'asset',fileName,source:read('/'+fileName)})
     },
   }
