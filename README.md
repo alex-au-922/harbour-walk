@@ -4,7 +4,11 @@
 
 ![維港跨年夜 · 兩岸夜景同海上煙花](docs/screenshots/harbour.jpg)
 
-行星光大道，搭天星小輪過海，再喺摩天輪揀個窗口位睇煙花。香港時間 **2027 年 1 月 1 日零時** 自動開始，放足十五分鐘。平時都可以自己開場。
+**想同朋友睇維港煙花，又唔想同人逼？** 開個 browser，約埋朋友一齊倒數。你喺尖沙咀海旁，朋友坐緊中環摩天輪，隔住個海都睇到同一場煙花。散場再搭天星小輪過海，影張合照。
+
+按 **1:1 地圖比例** 重現維港兩岸嘅尖沙咀同中環海濱。連天星小輪都照住[北星號嘅長闊](https://www.eeb.gov.hk/sites/default/files/en/node5762/0236_StarFerry_FR_ES_ENG.pdf#page=9)建模，長 35.63 米，闊 8.57 米。
+
+香港時間 **2027 年 1 月 1 日零時** 自動開始，放足十五分鐘。平時都可以自己開場。
 
 預設配樂係原創器樂《Harbour Lights》，房主亦可以選用 YouTube。全房跟同一個時間開播，個人音量可以喺「選單」調校。
 
@@ -12,9 +16,10 @@
 
 ## 我想做房主
 
-1. **撳 Deploy to Cloudflare。** 登入 [Cloudflare](https://dash.cloudflare.com/sign-up) 同 [GitHub](https://github.com/signup)，按提示授權。Cloudflare 會喺你嘅 GitHub 建立一份副本。唔使下載檔案、裝工具或買域名。
-2. **設定房主密碼。** 保留新建 Worker 同資料庫嘅設定。喺 **Secrets** 填 `HOST_PASSWORD`，建議用密碼管理器產生 24 個隨機英數字元，自己保存。只限房主登入用。
-3. **撳 Deploy。** 等部署完成，開畫面提供嘅 HTTPS 網址，用房主密碼登入。入場後，喺「選單」撳「複製連結」同「複製密碼」，將兩樣分開傳俾朋友。
+1. **撳本頁頂嘅 Deploy to Cloudflare。** 登入 [Cloudflare](https://dash.cloudflare.com/sign-up) 同 [GitHub](https://github.com/signup)，按提示授權。唔使下載檔案、裝工具或買域名。
+2. **確認用緊自動安裝表單。** 第一次授權 GitHub 後，如果見到 **Select a repository**，先停一停。一般匯入頁可能冇新建 D1 資料庫同 `HOST_PASSWORD` 欄。返嚟呢個 GitHub 頁面，**再撳一次原本嘅 Deploy to Cloudflare**，揀啱啱連接嘅 GitHub 帳戶。
+3. **揀副本名稱，設定房主密碼。** Cloudflare 會喺你嘅 GitHub 建立副本。如果帳戶已有同名倉庫，幫新副本改另一個名。保留新建 Worker 同 D1 資料庫嘅設定，喺 **Secrets** 填 `HOST_PASSWORD`。建議用密碼管理器產生 24 個隨機英數字元，自己保存。
+4. **撳 Deploy。** 完成後開畫面提供嘅 HTTPS 網址，用房主密碼登入。喺「選單」撳「複製連結」同「複製密碼」，將兩樣分開傳俾朋友。
 
 <details>
 <summary>第一次用 Cloudflare 或 GitHub？</summary>
@@ -22,7 +27,7 @@
 - 兩個新帳戶都先驗證電郵。如果提示設定 [workers.dev 子網域](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)，揀個未用過嘅名。
 - GitHub 可能要先授權，再安裝 Cloudflare Workers & Pages。搵唔到自己嘅帳戶，揀 [Add GitHub account](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)。
 - [部署按鈕](https://developers.cloudflare.com/workers/platform/deploy-buttons/)會幫你建立資料庫同房間服務。資源名重複先改名。`HOST_PASSWORD` 接受 16 至 256 個字元，請放喺 [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)，唔好寫入 GitHub 或網址。
-- Build command 預設係 `npm run build`，Deploy command 係 `npm run deploy`，後者會先更新 D1 資料表，再執行 `wrangler deploy`。如果畫面顯示 `npx wrangler deploy`，請改返 `npm run deploy`，等佢第一次可以建表。
+- Build command 預設係 `npm run build`，Deploy command 係 `npm run deploy`，後者會先更新 D1 資料表，再執行 `wrangler deploy`。如果畫面顯示 `npx wrangler deploy`，請返嚟撳返安裝掣，確認見到新建 D1 同 `HOST_PASSWORD` 欄位先部署。
 
 </details>
 
@@ -38,7 +43,39 @@
 
 遊戲實拍 · [© 香港特別行政區政府地政總署](https://www.landsd.gov.hk/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 
-## 開房試玩
+<details>
+<summary>點樣量度 1:1？</summary>
+
+我哋用[香港 1980 方格網](https://www.geodetic.gov.hk/tc/gi/refdoc.htm)，地圖上每個水平單位對應一米。以下係用[地政總署三維行人網絡](https://data.gov.hk/en-data/dataset/hk-landsd-openmap-3d-pedestrian-network)對照遊戲地圖嘅兩個例子。
+
+| 量度位置 | 地政資料 | 遊戲地圖 |
+| --- | ---: | ---: |
+| 星光大道兩段相連嘅行人路，沿路量度平面距離 | 327.57 米 | 327.75 米 |
+| 尖沙咀同中環七號碼頭兩個上層通道起點之間嘅直線距離 | 1,102.46 米 | 1,102.49 米 |
+
+可步行範圍集中喺兩岸海旁。部分通道、室內、節日裝飾同渡輪靠泊路線按玩法調整。船程約 85 秒，班次以遊戲時間表為準。
+</details>
+
+## 有咩玩
+
+- **同行同聊天**　連房主最多八人。按 `Enter` 打字，`H` 揮手，`1` 至 `7` 做動作。按 `G` 換衫、揀髮型，亦可以用相片捏面，原相留喺自己部機。
+- **搵路同睇景**　撳小地圖或按 `M` 搜尋景點、街名同揀路線。用方向鍵或 `W A S D` 行路，連按兩下再按住就跑。手機喺左下角拖動行路。拖曳轉方向，`V` 切換第一身同第三身，`B` 鳥瞰。
+- **搭天星小輪**　尖沙咀天星碼頭同中環七號碼頭每五分鐘輪流開船。尖沙咀逢 00、10、20、30、40、50 分開，中環逢 05、15、25、35、45、55 分開。上、下層都可以沿跳板行入，企住睇景或揀位坐，按 `F` 睇船期同座位。
+- **行港島海濱**　去中環嘉年華行攤位、睇旋轉飛椅同馬戲大帳篷。摩天輪開門時行入去，每卡最多四人。可以企、指住空位坐低、起身換位。車廂、船艙同海旁長櫈都可以用 `E` 坐低或起身。
+- **合照同打卡**　去星光大道、大聖誕樹或鐘樓廣場，喺「選單」→「相機」揀人像近鏡、維港合照或廣角合照。按 `P` 儲存 PNG。地圖、模型同聲效來源可喺「選單」→「鳴謝」查看。
+- **煙花同燈光**　房主可以開 1 至 30 分鐘手動場，配合幻彩詠香江同三隊無人機。1 月 1 號煙花由香港時間 2026 年 12 月 31 日 23:59:50 倒數，零時開始，00:15 完場。想預留 YouTube 配樂，房主喺倒數前貼連結，撳「留俾1月1號」。冇預留就播原創配樂。
+- **無人機定時場**　遊戲內香港時間 2026 年 12 月 30 日同 2027 年 1 月 1 日兩晚，20:00 同 21:00 各演十五分鐘。地圖揀「尖東海旁 · 銅鑼灣無人機」睇。跨年倒數同零時場冇無人機。
+
+## 兩分鐘試玩 · Chrome 做房主，Safari 做訪客
+
+兩邊都要支援 **WebGL 2**。實際表現視乎裝置、瀏覽器同設定，將兩個視窗並排留喺前景，唔好最小化或切去其他分頁。等兩邊載入場景後先開始計時。
+
+1. **入房**　Chrome 用房主密碼登入。複製今場邀請連結，喺 Safari 開啟，用另一個暱稱同 32 位房間密碼入房。
+2. **頭 30 秒**　兩邊按 `R` 返尖沙咀觀景台，望向海面。Chrome 按 `H` 揮手，Safari 按 `Enter` 打句招呼，再按 `Enter` 送出。睇吓兩邊有冇同步。
+3. **跟住一分鐘**　Chrome 開「選單」→「煙花匯演」，揀「1 分鐘」，網址留空，撳「全房一齊開始」。五秒後兩邊應該一齊放煙花，播預設原創配樂。Safari 喺「選單」將「配樂」靜音，Chrome 應該照有聲。再撳一次喇叭恢復聲音。環境聲、人聲同配樂可以分開較。
+4. **最後試配樂**　完場後，Chrome 可以貼一條容許嵌入嘅 YouTube 影片，撳「試播」。試播只限房主部機。正式用影片開場時，每部機會自行連接 YouTube，跟房間時鐘自動播。瀏覽器擋住自動播放先需要點一下畫面開聲，或撳播放器上方嘅「撳一下播放」。
+
+## 房間管理同私隱
 
 - **邀請**　每間房有自己嘅 32 位密碼，包含大楷、小楷同數字。撳「顯示」可以核對，唔好將房主密碼傳俾朋友。第一次可以用無痕視窗做訪客試入房。
 - **關房**　通常預設兩小時。香港時間 2026 年 12 月 31 日 18:00 至零時前開嘅房，預設最少開到 1 月 1 日 00:30。房主可以喺選單撳「更改」。只關瀏覽器唔會即刻散場。想即時作廢連結同密碼，請揀「即時關房」。下次開場會有新邀請。
@@ -47,16 +84,33 @@
 
 [玩法同按鍵](docs/INTERACTIONS.md) · [煙花同配樂](docs/FIREWORKS.md) · [天星小輪](docs/FERRY.md) · [資料同素材來源](CREDITS.md)
 
-## 免費額度
+## 開房要幾錢？
 
-小型私人房間可以由 Workers Free 開始。呢份設定唔會代你訂購付費計劃。同一帳戶嘅其他專案亦會用到額度，已用付費方案請先查看帳戶用量同收費。
+**八個人玩兩個鐘，一個全新 Cloudflare Free 帳戶預計合共 US$0。** 朋友用邀請連結入房，唔使各自付費。用預設 `workers.dev` 網址同遊戲原創配樂，唔使買域名。
+
+假設同一間房有八個人，**全程行緊**，平均每人每秒傳 15 次位置。下表包括連線同校時嘅概算，未計額外聊天、手勢同重連。企定等倒數、坐船或者坐摩天輪，移動訊息會少好多。
+
+| 每場長度 | 每場約用幾多次 Durable Objects 請求 | Free 每日一場 | Paid 成個月只開一場 | Paid 每月開 30 場 |
+| --- | ---: | ---: | ---: | ---: |
+| 15 分鐘 | 5,400 | US$0 | US$5 | US$5 |
+| 2 小時 | 43,300 | US$0 | US$5 | US$5.15 |
+| 18:00 至翌日 00:30 | 140,700 | 超額，可能中斷 | US$5 | US$5.60 |
+
+以上係同一帳戶嘅每月總價估算，美元、未計稅，假設冇其他服務用量、其餘資源喺內含額度內。Paid 已包括每月 US$5 基本費。**Free 超額可能會斷線，唔會自動升級。** 同一帳戶開幾間房都共用每日額度，香港時間朝早 8 點重設。20 組朋友各自用自己嘅 Free 帳戶安裝，每組玩兩個鐘，符合上述假設就合共 US$0。
+
+<details>
+<summary>計法同 Cloudflare 官方收費表</summary>
+
+兩小時嘅移動部分係 `8 人 × 15 次 × 7,200 秒 ÷ 20 = 43,200` 次請求。每月玩 30 場，連校時等約用 130 萬次。Paid 包首 100 萬，餘下約 30 萬按一個 100 萬單位收 US$0.15，所以合共 US$5.15。出站廣播唔計入 WebSocket 入站訊息。見 [Workers 價格](https://developers.cloudflare.com/workers/platform/pricing/)同 [Durable Objects 價格及進位方式](https://developers.cloudflare.com/durable-objects/platform/pricing/)。
 
 | 項目 | 免費方案同今個遊戲嘅用法 |
 | --- | --- |
 | [Workers](https://developers.cloudflare.com/workers/platform/limits/) | 每日 100,000 次請求，每個 HTTP 請求 10 ms CPU。每個版本最多 20,000 個靜態檔案，每檔最多 25 MiB。為設定內容安全政策，遊戲素材都會[先經 Worker](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)並計入請求。 |
-| [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | SQLite 模式，每日 100,000 次請求、13,000 GB-s。每 20 個收到嘅 WebSocket 訊息按 1 次運算請求計，連線另計。八人連續兩小時每秒每人傳 15 次移動，估計用約 43,200 次運算請求。由傍晚六點不停行到凌晨半點可超過免費額度。靜止時唔會不斷傳移動。 |
+| [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | SQLite 模式，每日 100,000 次請求、13,000 GB-s。每 20 個收到嘅 WebSocket 訊息按 1 次運算請求計，連線另計。 |
 | [D1](https://developers.cloudflare.com/d1/platform/pricing/) | 每日讀 500 萬行、寫 10 萬行。每間房最多一行匯演設定。一般行路、對話、登入同換造型唔會寫 D1。 |
 | [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) | 每月 3,000 分鐘，每次建置最多 20 分鐘。 |
+
+</details>
 
 ## 如果入唔到
 
