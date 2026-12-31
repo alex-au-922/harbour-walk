@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#081529" />
+    <title>維港漫遊 · 尖沙咀</title>
+    <link rel="icon" href="/star.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="game" aria-label="尖沙咀海旁">
+      <canvas id="world" aria-label="拖曳轉向，使用方向鍵行走"></canvas>
+    </main>
+    <div id="hud">
+      <header>
+        <button id="home" title="返回海旁起點" aria-label="返回海旁起點">
+          <i data-icon="star"></i><span>維港漫遊</span>
+        </button>
+        <nav aria-label="場景設定">
+          <button id="sound" class="round" title="開啟環境聲" aria-label="開啟環境聲" aria-pressed="false">
+            <i data-icon="muted"></i>
+          </button>
+          <button id="camera" class="round" title="相機與視角" aria-label="相機與視角">
+            <i data-icon="camera"></i>
+          </button>
+          <button id="help" class="round" title="玩法及資料" aria-label="玩法及資料">
+            <i data-icon="help"></i>
+          </button>
+          <button id="invite" class="gold" title="邀請朋友" aria-label="邀請朋友">
+            <i data-icon="person"></i><span>邀請朋友</span>
+          </button>
+        </nav>
+      </header>
+      <button id="districts" class="round" hidden title="切換到維港兩岸房間" aria-label="去維港兩岸漫遊"><i data-icon="map"></i><span>維港兩岸</span><i data-icon="ahead"></i></button>
+      <div id="status" hidden></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+      <span id="event" role="status" hidden></span>
+      <div id="instructions">
+        <span><b>W</b><b>A</b><b>S</b><b>D</b> 移動</span><em></em>
+        <span><i data-icon="mouse"></i>拖曳轉向</span><em></em>
+        <span><b>Space</b> 跳躍</span>
+      </div>
+      <div id="stick" class="round" aria-label="移動"><span></span></div>
+      <div id="actions">
+        <button id="use" class="gold" hidden></button>
+        <button id="jump" class="round" title="跳躍" aria-label="跳躍"><i data-icon="jump"></i></button>
+        <button id="wave" class="round" title="揮手" aria-label="揮手"><i data-icon="wave"></i></button>
+        <button id="fire" class="round" title="煙花匯演" aria-label="煙花匯演">
+          <i data-icon="spark"></i>
+        </button>
+      </div>
+    </div>
+    <dialog id="controls">
+      <button class="close" aria-label="關閉"><i data-icon="close"></i></button>
+      <h1>點樣玩</h1>
+      <p>沿住尖沙咀海旁行，撳木櫈就識行去坐。行去聖誕樹下面可以開關廣場燈飾，鐘樓顯示香港時間。</p>
+      <dl>
+        <dt>移動</dt>
+        <dd>搖桿、W A S D 或方向鍵</dd>
+        <dt>轉向</dt>
+        <dd>拖曳畫面，或用 I J K L</dd>
+        <dt>跳躍 / 揮手</dt>
+        <dd>Space / H</dd>
+        <dt>坐低 / 開燈</dt>
+        <dd>直接撳木櫈或聖誕樹，亦可以按 E</dd>
+        <dt>上船 / 上岸</dt>
+        <dd>撳海面嘅渡輪，或按 F</dd>
+        <dt>切換視角</dt>
+        <dd>相機掣，或按 V</dd>
+        <dt>返海旁</dt>
+        <dd>撳左上角星星，或按 R</dd>
+      </dl>
+      <button id="find" class="wide gold">搵位坐</button>
+      <button id="board" class="wide">上船睇夜景</button>
+      <button id="plaza" class="wide">去鐘樓廣場</button>
+      <button id="return" class="wide">返海旁起點</button>
+      <details>
+        <summary>關於夜景及相片來源</summary>
+        <p>呢個係按相片同實景資料設計嘅虛擬尖沙咀。碼頭、鐘樓同文化中心之間嘅距離經過調整。景觀並非直播。</p>
+        <p>
+          中環夜景由 Przemek Jaczewski 拍攝（2016，<a
+            href="https://creativecommons.org/licenses/by/3.0/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >CC BY 3.0</a
+          >）。<a
+            href="https://commons.wikimedia.org/wiki/File:Night_view_of_Hong_Kong_from_Tsim_Sha_Tsui.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+            >原相</a
+          >
+        </p>
+        <p>
+          <a
+            href="https://commons.wikimedia.org/wiki/File:2024-12-27_View_of_Wan_Chai_from_Tsim_Sha_Tsui_at_night.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+            >灣仔</a
+          >同<a
+            href="https://commons.wikimedia.org/wiki/File:2024-12-27_View_of_Central_and_Sheung_Wan_from_Kowloon_Public_Pier_at_night_1.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+            >上環</a
+          >夜景由 Alexey Komarov 拍攝（2024，<a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >CC BY 4.0</a
+          >）。三張相經縮放、轉檔、調色、投影同拼接。分享截圖時請保留來源同授權資料。
+        </p>
+      </details>
+    </dialog>
+    <dialog id="invitePanel">
+      <button class="close" aria-label="關閉"><i data-icon="close"></i></button>
+      <h1>邀請朋友</h1>
+      <div class="room">房間 <strong id="roomName"></strong><span id="count"></span></div>
+      <p id="inviteInfo"></p>
+      <input id="link" readonly aria-label="房間連結" />
+      <button id="copy" class="gold wide">複製房間連結</button>
+      <button id="newRoom" class="wide">開新房間</button>
+    </dialog>
+    <dialog id="photos">
+      <button class="close" aria-label="關閉"><i data-icon="close"></i></button>
+      <h1>相機</h1>
+      <div class="pair">
+        <button id="third" aria-pressed="true">企鵝視角</button
+        ><button id="first" aria-pressed="false">第一身</button>
+      </div>
+      <button id="portrait" class="wide">轉到合照角度</button>
+      <button id="shoot" class="gold wide"><i data-icon="camera"></i>影低呢一刻</button>
+      <button id="clean" class="wide">隱藏介面</button>
+      <p>相片只會儲存喺你嘅裝置，PNG 附有夜景相片出處。隱藏介面後輕觸畫面或按 Esc 就可以復原。</p>
+    </dialog>
+    <dialog id="display">
+      <button class="close" aria-label="關閉"><i data-icon="close"></i></button>
+      <h1>維港煙花</h1>
+      <p id="showInfo">由海面嘅交叉扇形，到半空嘅金色瀑布。撳開始，全房會一齊睇到一分鐘煙花。</p>
+      <button id="startShow" class="gold wide"><i data-icon="spark"></i>開始匯演</button>
+      <p id="schedule">1月1號零時煙花按香港時間自動開始，歷時十五分鐘。</p>
+      <label><input id="motion" type="checkbox" /> 減少閃光及動態</label>
+    </dialog>
+    <section id="loading">
+      <i data-icon="star"></i>
+      <p>正前往尖沙咀海旁</p>
+      <progress id="loading-progress" max="8" value="0" aria-label="載入進度"></progress>
+      <label id="first-look" hidden>
+        <input id="choose-look" type="checkbox" autocomplete="off">
+        入場先揀樣
+      </label>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

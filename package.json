@@ -1,0 +1,41 @@
+{
+  "name": "harbour-walk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json",
+    "check": "npm run typecheck && node --experimental-transform-types --test tests/*.test.mjs",
+    "test:install": "npm run build && wrangler deploy --dry-run --config wrangler.jsonc --outdir .tmp/worker && node tests/worker.mjs",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate && wrangler deploy"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.34",
+    "jose": "6.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/three": "0.188.0",
+    "miniflare": "5.20261217.1",
+    "typescript": "~5.9.3",
+    "vite": "8.4.6",
+    "wrangler": "4.177.0",
+    "ws": "8.23.1"
+  },
+  "cloudflare": {
+    "bindings": {
+      "HOST_PASSWORD": {
+        "description": "房主開房專用密碼。請用密碼管理器產生 24 個隨機英數字元，自己保留。訪客另有每場 32 位房間密碼。"
+      },
+      "DB": {
+        "description": "保留新建資料庫。只用作儲存各房間嘅臨時匯演設定。"
+      }
+    }
+  }
+}

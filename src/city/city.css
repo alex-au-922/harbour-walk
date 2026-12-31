@@ -1,0 +1,282 @@
+.city #hud {
+  --glass:#091526b5;
+  --rim:#c7dbf045;
+  background:linear-gradient(#050c2054,transparent 25%,transparent 80%,#0313293d);
+}
+#city-tools,.city-link {
+  position:absolute;
+  left:max(25px,env(safe-area-inset-left));
+  top:calc(max(17px,env(safe-area-inset-top)) + 61px);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+#city-tools button,.city-link {
+  width:41px;
+  height:41px;
+  font-size:15px;
+}
+#city-tools #open-map,.city-link {
+  padding:0 13px;
+  width:auto;
+  gap:10px;
+  font-weight:600;
+  letter-spacing:.028em;
+}
+#open-map svg:first-child,.city-link svg {color:var(--gold)}
+#open-map svg:last-child {width:14px;height:14px}
+#here {max-width:14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#city-tools button[aria-pressed=true] {background:#ffd982;color:#18273a;text-shadow:none}
+#city-tools button[aria-pressed=true] svg {filter:none}
+#flight {position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center}
+#flight b {width:17px;height:17px;box-shadow:0 0 0 2px #10253b8c,inset 0 0 2px #000;border:2px solid #fff;border-radius:50%}
+#above {position:absolute;top:25px;color:#ffefbb;font-size:12px;font-weight:650;white-space:nowrap;border-radius:22px;background:#07152dba;padding:5px 11px}
+.map-attribution a {pointer-events:auto;color:inherit;text-underline-offset:2px}
+.city #status {top:max(136px,calc(116px + env(safe-area-inset-top)))}
+.city #instructions {bottom:calc(var(--safe) + 11px);padding:.65em 1.35em;gap:1em}
+#guide {
+  position:absolute;bottom:calc(var(--safe) + 18px);left:50%;translate:-50% 0;
+  display:flex;align-items:center;
+  padding:6px 10px 8px 19px;
+  background:#08162ddb;
+  border:1px solid #d5e6ff47;
+  overflow:hidden;
+  backdrop-filter:blur(12px);
+  border-radius:21px;
+  gap:8px;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+#guide-goal {display:grid;gap:0;justify-items:start;min-width:120px;text-align:left}
+#destination {max-width:180px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#remaining {font-size:12px;color:#c5d7e7;text-align:left}
+#guide #rate {background:#ffda86;color:#111d34;font-weight:700;height:36px;min-width:44px}
+#cancel-walk{width:32px;height:40px}
+#journey-bar {width:100%;height:3.6px;position:absolute;bottom:0;left:0;background:var(--gold);transform-origin:left}
+#atlas {
+  background:#122338;
+  color:#f6f7fb;
+  border:1px solid #d2edff42;
+  width:min(1100px,95vw);
+  height:min(730px,90dvh);
+  max-width:none;max-height:none;
+  padding:0;overflow:hidden;
+  box-shadow:0 22px 60px #07102078;
+}
+#atlas[open] {display:grid;grid-template-columns:minmax(0,1fr) minmax(303px,33%)}
+#atlas::backdrop {background:#0410259c;backdrop-filter:blur(7px)}
+.map-pane {position:relative;overflow:hidden;min-height:0}
+#street-map {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#street-map:active {cursor:grabbing}
+.map-tools,#you {position:absolute;display:flex;align-items:center;gap:2px;padding:4px;backdrop-filter:blur(7px);background:#0b1c30c9;border:1px solid #c3e5ff37}
+.map-tools {right:15px;bottom:33px;flex-direction:column;border-radius:25px}
+.map-tools button,#you{width:35px;min-height:35px;font-size:18px}
+.map-tools svg {width:18px;height:18px}
+#you {left:50%;translate:-50% 0;bottom:29px;width:auto;gap:5px;font-weight:600;font-size:13px;padding:5px 14px}
+#you svg {width:16px;height:16px;transform:rotate(32deg);color:#6bdffc}
+.map-attribution {position:absolute;right:8px;bottom:6px;padding:4px 8px;color:#e5f2ff;background:#071a30e0;border-radius:7px;font-size:12px;max-width:calc(100% - 16px)}
+.place-pane {display:flex;flex-direction:column;padding:21px 23px 20px;gap:12px;min-height:0;min-width:0}
+.map-title {display:flex;justify-content:space-between;align-items:center}
+#atlas h1 {margin:0;font-size:21px;letter-spacing:.08em}
+#atlas .close{position:static;width:35px;min-height:35px;height:35px;box-shadow:none;background:#e4f4ff10}
+.search-field {display:flex;gap:9px;align-items:center;padding:7px 14px;min-height:42px;border:1px solid #dbeeff29;background:#091c30a3;border-radius:14px;color:#aec3d6}
+.search-field svg {width:18px;height:18px}
+.search-field input {width:100%;min-width:0;cursor:text;border:0;outline:none;background:none;color:#fff;font-size:16px}
+.search-field:focus-within {border-color:var(--gold)}
+.search-field ::placeholder {font-size:14px;color:#9eb4ca}
+#destinations {flex:1;overflow:auto;min-height:50px;scrollbar-width:thin;scrollbar-color:#446583 transparent;overscroll-behavior:contain}
+.zone {font-size:12px;letter-spacing:.08em;font-weight:650;margin:10px 0 7px;color:#9ebdd4}
+#destinations button {border-radius:12px;border:1px solid #b2cbea26;background:#9ebdd412;max-width:100%;padding:7px 12px;min-height:38px;line-height:1.4;margin:0 6px 7px 0;font-size:14px}
+#destinations button i {width:10px;height:10px;border-radius:50%}
+#destinations button:hover {background:#9ebdd429}
+#destinations button[aria-pressed=true] {background:#ffcf681b;color:var(--gold);border-color:#f3cb7ca3}
+.destination-info {border-top:1px solid #c6d6ea27;padding-top:16px}
+#dest-name {display:block;font-size:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dest-metric {color:#ffdd8a;display:block;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#dest-hint {font-size:14px;line-height:1.54;margin:8px 0 16px;color:#c6d6e8}
+.map-actions {display:flex;gap:9px;align-items:center}
+.map-actions button {flex:1;font-size:15px;font-weight:650;height:46px;border-radius:14px}
+.map-actions svg {width:15px;height:15px}
+#walkRoute {background:#e3f5ff12;border:1px solid #e0f1ff35}
+@media (min-width:851px) and (max-width:1170px) {
+  .city #instructions {left:29%}
+  #guide {left:31%}
+}
+@media (max-width:1080px){
+  .city #toast,.city #status {top:max(128px,calc(108px + env(safe-area-inset-top)))}
+}
+@media (max-width:850px),(pointer:coarse) {
+  .city #event {top:calc(max(20px,env(safe-area-inset-top)) + 95px)}
+  .city #actions #use {padding:0 9px;font-size:14px}
+  #guide {left:50%;bottom:auto;top:calc(max(20px,env(safe-area-inset-top)) + 100px)}
+  .city:has(#guide:not([hidden])) #toast {top:calc(max(20px,env(safe-area-inset-top)) + 162px)}
+  #guide-goal {min-width:105px}
+}
+@media(max-width:680px),(max-height:490px){
+  #city-tools,.city-link {left:max(15px,env(safe-area-inset-left));top:calc(max(13px,env(safe-area-inset-top)) + 52px);gap:6px}
+  #city-tools button,.city-link {font-size:13px;width:37px;height:37px}
+  #city-tools #open-map {gap:6px;padding:0 11px}
+  #here {max-width:min(37vw,12em)}
+  .city #toast,.city #status {font-size:12px}
+  #atlas {width:97vw;height:96dvh;border-radius:20px}
+  .city-link {width:auto;padding:0 13px}
+}
+@media (max-width:740px) and (orientation:portrait){
+  #atlas[open] {grid-template-rows:minmax(0,44%) minmax(0,56%);grid-template-columns:1fr}
+  #atlas .close {position:absolute;right:13px;top:13px;background:#071a30d9}
+  .map-title {display:none}
+  #atlas .map-title {display:contents}
+  #atlas h1 {display:none}
+  .place-pane {gap:8px;padding:12px 15px 14px}
+  #dest-hint {margin:3px 0 9px;font-size:12px}
+  #dest-name {font-size:17px}
+  #dest-metric {font-size:13px}
+  .destination-info {padding-top:8px}
+  .map-actions button {height:42px}
+  .map-tools {bottom:28px;right:11px}
+  #destinations button {font-size:13px;min-height:35px}
+  #you {font-size:12px;bottom:27px}
+  .zone {margin:3px 0 6px}
+  .map-attribution{font-size:11px}
+}
+@media (max-height:540px){
+  #atlas {height:95dvh;width:97vw}
+  #atlas[open]{grid-template-columns:1fr minmax(252px,39%)}
+  .place-pane {gap:6px;padding:8px 13px 11px}
+  #atlas h1 {font-size:16px}
+  .map-title {display:contents}
+  #atlas .close {position:absolute;left:15px;top:12px;background:#071627}
+  #atlas h1,#dest-hint {display:none}
+  #destinations button {font-size:12px;min-height:32px;padding:4px 10px}
+  .destination-info {padding-top:5px}
+  #dest-name {font-size:15px}
+  #dest-metric {font-size:12px;margin-bottom:3px}
+  .map-actions button {font-size:13px;height:35px;min-height:35px}
+  .map-tools {right:8px}
+  #guide {top:auto;bottom:25px;transform:scale(.86)}
+  .city #event {top:calc(max(15px,env(safe-area-inset-top)) + 52px);left:auto;right:20px;translate:0}
+}
+@media (max-width:360px){
+  .city #actions {right:12px;gap:6px}
+  .city #stick {left:15px}
+  #city-tools {gap:5px}
+  #city-tools button {width:35px}
+  #here {max-width:31vw}
+}
+
+.city a.return-pier{color:#ffe3a1;pointer-events:auto;text-underline-offset:.27em}
+.city #controls label{font-size:15px;line-height:1.4;cursor:pointer}
+.city #controls label[hidden]{display:none}
+
+
+
+/* Keep the live subject visible beside the outfit picker. */
+#city-tools #outfit{width:auto;gap:7px;padding:0 14px;font-weight:600}
+#outfit svg{color:var(--gold)}
+body:has(#wardrobe[open]) #hud{opacity:0;pointer-events:none}
+#wardrobe{
+  margin:auto max(26px,env(safe-area-inset-right)) auto auto;inset:0;
+  width:352px;max-width:calc(100vw - 24px);padding:24px;border-radius:23px;
+  background:linear-gradient(140deg,#162d46f5,#0a192bf2);overflow-y:auto;
+}
+#wardrobe::backdrop{background:linear-gradient(to left,#050b1855,transparent 55%)}
+#wardrobe h1{font-size:20px;margin-bottom:22px}
+#wardrobe .close{top:17px;right:18px;background:#ffffff10}
+#wardrobe .close svg{width:19px;height:19px}
+#wardrobe button{font-weight:600;letter-spacing:.015em}
+#wardrobe .outfits,#wardrobe .poses,#wardrobe .look-tools{display:grid;gap:8px}
+#wardrobe .outfits{grid-template-columns:repeat(4,1fr)}
+#wardrobe .poses,#wardrobe .look-tools{grid-template-columns:1fr 1fr}
+#wardrobe .poses{margin:17px 0 7px;padding-top:17px;border-top:1px solid #d6e8ff26}
+#wardrobe [data-look],#wardrobe [data-pose]{background:#d6e5fc0f;border:1px solid #cedaea20;border-radius:13px}
+#wardrobe [data-look]{flex-direction:column;gap:6px;padding:9px 2px;font-size:13px}
+#wardrobe [data-look] svg{width:49px;height:42px}
+#wardrobe [data-look][aria-pressed=true]{background:#ffe09a1f;color:#ffe5a9;border-color:#f7cf77}
+#wardrobe [data-pose]{justify-content:flex-start;padding:10px 12px;font-size:15px}
+#wardrobe [data-pose] svg,#wardrobe .wide svg{width:23px;height:23px}
+#wardrobe [data-pose] svg{color:#ffda87}
+#wardrobe kbd{font:500 11px/18px system-ui;border:1px solid #cee5ff42;border-radius:5px;min-width:19px;color:#c5d5e7;margin-left:auto}
+@media (hover:hover){
+ #wardrobe [data-pose]:hover,#wardrobe [data-look]:hover{background:#caddfc24}
+}
+@media(max-width:680px){
+ #city-tools #outfit{width:37px;padding:0;gap:0}
+ #outfit span,#wardrobe kbd{display:none}
+ #city-tools #here{max-width:min(calc(100vw - 271px),12em)}
+ #wardrobe [data-pose]{justify-content:center}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #wardrobe{margin:auto auto max(12px,env(safe-area-inset-bottom));padding:16px;width:min(365px,calc(100vw - 24px));max-height:46dvh}
+ #wardrobe h1{font-size:17px;margin-bottom:15px}
+ #wardrobe .close{width:33px;height:33px;min-height:33px;top:9px;right:12px}
+ #wardrobe [data-look]{font-size:12px;padding:5px 0;gap:3px}
+ #wardrobe [data-look] svg{width:40px;height:33px}
+ #wardrobe .poses{margin:11px 0 0;padding-top:10px;grid-template-columns:repeat(4,1fr)}
+ #wardrobe [data-pose]{font-size:12px;padding:6px 1px;gap:4px;flex-direction:column}
+ #wardrobe .wide{min-height:40px;margin-top:10px;padding:8px;font-size:14px}
+ #wardrobe::backdrop{background:linear-gradient(to top,#04102277,transparent 60%)}
+}
+@media(max-height:505px) and (orientation:landscape){
+ #wardrobe{padding:15px;max-width:47vw;max-height:95dvh;margin-right:max(10px,env(safe-area-inset-right))}
+ #wardrobe h1{margin:0 0 10px;font-size:16px}
+ #wardrobe .close{top:6px;right:9px;min-height:30px;width:30px;height:30px}
+ #wardrobe [data-look]{font-size:12px;padding:3px 0;gap:1px}
+ #wardrobe [data-look] svg{width:36px;height:32px}
+ #wardrobe .poses{margin:8px 0 0;padding-top:8px}
+ #wardrobe [data-pose],#wardrobe .wide{font-size:13px;padding:5px;min-height:36px;gap:6px}
+ #wardrobe .wide{margin-top:8px}
+ #wardrobe kbd{display:none}
+}
+
+
+#guide #deck-choice {color:var(--gold);border-radius:16px;background:#ffffff14;padding:7px 10px;white-space:nowrap;font-weight:650}
+#ferry-menu {max-width:min(460px,94vw);max-height:94dvh;padding:24px;background:linear-gradient(150deg,#163047fa,#101b30fa 65%)}
+#ferry-menu h1 {margin:0 40px 20px 0;font-size:22px}
+#ferry-menu .trip-row,#ferry-menu .seat-label {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ferry-menu .trip-row {color:#c7d7e9;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+#ferry-menu .trip-row strong,#ferry-menu time {color:#f1f6fd;font-size:16px}
+#ferry-menu time {color:var(--gold);font-weight:650}
+#ferry-menu .decks,#ferry-menu .ferry-actions {display:flex;gap:10px}
+#ferry-menu .decks {margin:20px 0 14px}
+#ferry-menu [data-deck],#ferry-menu [data-cabin],#ferry-exit {
+  border-radius:13px;background:#ffffff09;color:#e8f1fb;border:1px solid #d4edff38;
+}
+#ferry-menu [data-deck] {flex:1;display:flex;gap:10px;text-align:left;align-items:center;justify-content:center;padding:11px 4px}
+#ferry-menu [data-deck] svg {width:42px;color:#c8dcee}
+#ferry-menu [data-deck] small {display:block;color:#bccde0;font-size:12px;margin-top:2px}
+#ferry-menu .seat-label {color:#bbcde1;font-size:13px;padding:2px 14px 7px}
+#ferry-menu {width:min(460px,94vw);overflow-y:auto;overscroll-behavior:contain}
+#ferry-menu .ferry-ends {display:flex;gap:5px;margin:0 0 8px;padding:3px;border-radius:12px;background:#050e1f70}
+#ferry-menu [data-end],#ferry-menu [data-berth] {flex:1;font:inherit;font-size:14px;font-weight:650;color:#c1cede;padding:6px;border:1px solid transparent;background:none;border-radius:10px;min-height:36px}
+#ferry-menu .ferry-seats:not([hidden]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) .2fr repeat(4,minmax(0,1fr));gap:5px;padding:5px 7px;border-inline:3px double #8daec666}
+#ferry-menu [data-cabin]:nth-child(8n+5) {grid-column:6}
+#ferry-menu [data-cabin] {border-radius:10px 10px 5px 5px;box-shadow:inset 0 -4px #bbdfff1c;min-height:39px;min-width:0;padding:0;font-size:14px;font-weight:650}
+#ferry-menu [aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:#ffdb8624}
+#ferry-menu button:enabled:hover {outline:1px solid #ffe4a39c}
+#ferry-menu button:disabled {opacity:.4;cursor:default}
+#ferry-menu [data-cabin]:disabled {color:#b5c3ce;text-decoration:line-through}
+#ferry-menu .ferry-help {display:block;text-align:center;margin:10px 0 17px;color:#b6c6da;font-size:12px}
+#ferry-menu label {font-weight:600;font-size:14px}
+#ferry-exit {padding:10px 14px;font:inherit;width:100%;margin:7px 0 5px;min-height:44px}
+#ferry-exit option {background:#12263d}
+#ferry-menu .ferry-actions button {white-space:nowrap;flex:1}
+#ferry-menu #ferry-confirm {flex:1.6}
+#ferry-menu .trip-row + .ferry-ends {margin-top:8px}
+@media(max-height:750px){
+  #ferry-menu [data-deck] {padding-block:5px}
+  #ferry-menu .ferry-ends {margin-bottom:4px}
+  #ferry-menu #ferry-exit {margin-block:4px;min-height:39px;padding-block:6px}
+  #ferry-menu .ferry-actions button {margin-top:6px}
+}
+@media(max-width:410px),(max-height:790px){
+  #ferry-menu {padding:16px}
+  #ferry-menu .close {right:12px;top:12px}
+  #ferry-menu h1 {margin-bottom:14px;font-size:20px}
+  #ferry-menu .trip-row strong,#ferry-menu time {font-size:14px}
+  #ferry-menu [data-deck] svg {width:32px}
+  #ferry-menu .decks {margin:12px 0 7px}
+  #ferry-menu .ferry-seats:not([hidden]) {gap:3px;padding:3px 2px}
+  #ferry-menu [data-cabin] {font-size:13px;min-height:35px}
+  #ferry-menu .ferry-actions button {font-size:13px;padding-inline:5px}
+  #ferry-menu .ferry-help {margin:8px 0;font-size:11px}
+}

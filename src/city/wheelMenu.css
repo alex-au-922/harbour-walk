@@ -1,0 +1,41 @@
+#wheel-menu {
+  max-width:min(380px,94vw);
+  max-height:94dvh;overflow-y:auto;
+  padding:24px;
+}
+#wheel-menu h1 {margin:0 44px 20px 0}
+.wheel-line {
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:30px;gap:10px;
+  font-size:15px;font-variant-numeric:tabular-nums;
+}
+#wheel-time {color:var(--gold)}
+#wheel-menu p {font-size:14px;line-height:1.6;color:#ccdaea;margin:14px 0 4px}
+.wheel-seats {
+  display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;
+  position:relative;margin:12px 0 20px;padding:15px 18px 24px;
+  border-radius:28px;border:2px solid #9ab8d44d;
+  background:linear-gradient(90deg,#07152880,#25456380 50%,#07152880);
+}
+.wheel-seats small {
+  position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+  display:block;padding:0 15px;border-radius:12px;line-height:21px;
+  font-size:12px;background:#263f58;color:#d5e7f9;
+}
+.wheel-seats button {
+  border-radius:11px;display:flex;gap:10px;min-height:50px;
+  font-size:14px;font-weight:600;border:1px solid #76b8e16b;
+  background:#285377;
+}
+.wheel-seats button strong {font-size:17px}
+.wheel-seats button:disabled {background:#ffffff0d;color:#a6b4c1;border-color:#ffffff21}
+@media(hover:hover){.wheel-seats button:enabled:hover{border-color:var(--gold)}}
+@media(max-height:480px){
+  #wheel-menu {padding:14px 22px}
+  #wheel-menu h1 {font-size:19px;margin-bottom:5px}
+  #wheel-menu .close {top:9px}
+  #wheel-menu p {margin:7px 0 0;font-size:12px}
+  .wheel-seats {margin:3px 0 13px;padding:8px 17px 15px;gap:5px 18px}
+  .wheel-seats button {min-height:44px}
+  #wheel-menu .wide {margin-top:6px;padding:7px}
+}
