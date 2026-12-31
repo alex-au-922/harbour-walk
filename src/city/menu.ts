@@ -1,6 +1,9 @@
 import { $, toast } from '../ui'
 import { icon } from '../icons'
 import { mountCredits } from './credits.ts'
+import project from '../../LICENSE?raw'
+import thirdParty from '../../THIRD_PARTY_NOTICES.txt?raw'
+import mediaPipe from '../../docs/LICENSE-MEDIAPIPE.txt?raw'
 import './credits.css'
 import { local } from '../connection'
 import { midnight } from '../world'
@@ -102,7 +105,7 @@ export function settings(c:CityControls,show:ReturnType<typeof concert>,stop:()=
   row('fire','煙花匯演','')
   row('camera','相機','')
   const help=row('help','玩法','')
-  mountCredits(row('open-credits','鳴謝',''),icon('close'))
+  mountCredits(row('open-credits','鳴謝',''),icon('close'),{project,thirdParty,mediaPipe})
   const copy=row('invite','複製連結','')
   const secret=$('room-secret'),copySecret=button('copy-secret'),invitation=$('host-invitation'),note=$('invite-note')
   const reveal=button('reveal-secret')

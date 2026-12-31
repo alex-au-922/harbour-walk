@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {activeShow, liveLength, midnight, showLead} from '../src/world.ts'
+import {chooseNickname} from '../src/nickname.ts'
 
 // Exercise the real show panel and clock with a local recording stand-in.
 // No external player, media request or room connection is created here.
@@ -84,6 +85,43 @@ function mount(t,{city=true,host=true}={}){
 }
 
 const video='test_A-B123',other='Second-ABC1'
+
+function checkNotice(markup){
+  for(const href of ['https://www.youtube.com/t/terms','https://policies.google.com/privacy?hl=zh-HK']){
+    assert.ok(markup.includes('href="'+href+'" target="_blank" rel="noopener noreferrer"'))
+  }
+  assert.match(markup,/<details class="game-privacy">\s*<summary>本遊戲私隱說明<\/summary>/)
+  for(const token of ['關房','清除','Cloudflare','Cookie','影片 ID','YouTube API','聯絡房主'])assert.ok(markup.includes(token))
+  assert.doesNotMatch(markup,/<(?:iframe|script|link)\b[^>]*(?:youtube|google)\./i)
+}
+
+for(const host of [true,false])test('the '+(host?'host':'guest')+' sees terms before entering and can review privacy during the show',async t=>{
+  const {markup,media,element}=mount(t,{host})
+  const before=Object.getOwnPropertyDescriptor(globalThis,'location')
+  Object.defineProperty(globalThis,'location',{configurable:true,value:{search:host?'':'?join=test'}})
+  t.after(()=>before?Object.defineProperty(globalThis,'location',before):delete globalThis.location)
+  const dialog={setAttribute(){},showModal(){},close(){},remove(){},
+    querySelector:id=>!host||id!=='#room-code'?element(id):null}
+  document.body={append(){}}
+  document.createElement=()=>dialog
+  element('input').focus=()=>{}
+  element('small').classList={toggle(){}}
+  const join=chooseNickname()
+  const entry=dialog.innerHTML
+  checkNotice(entry)
+  assert.match(entry,/撳「入房」即表示你同意[^<]*<a href="https:\/\/www\.youtube\.com\//)
+  assert.ok(entry.indexOf('id="join-terms"')<entry.indexOf('type="submit"'))
+  assert.equal(entry.includes('id="room-code"'),!host)
+  assert.doesNotMatch(entry,/type="checkbox"/)
+  element('input').value='海風'
+  if(!host)element('#room-code').value='Aa1b'.repeat(8)
+  element('form').onsubmit({preventDefault(){}})
+  await join
+  checkNotice(markup)
+  assert.ok(markup.indexOf('class="game-privacy"')>markup.indexOf('id="stop-show"'))
+  assert.deepEqual(media.trials,[])
+  assert.deepEqual(media.cues,[])
+})
 test('the host has the only track controls and an empty URL leaves playback to the original score',t=>{
   const {element,room,media,markup,tick}=mount(t)
   assert.match(markup,/<span id="event" role="status"/)
@@ -114,6 +152,8 @@ test('a host trial stays local and the manual room cue uses just the validated I
   const url=element('show-url')
   url.value='https://youtu.be/'+video+'?si=private&t=90'
   url.oninput()
+  assert.equal(element('video-help').hidden,false)
+  assert.deepEqual(media.trials,[])
   panel.setVolume(27)
   assert.equal(media.volume,27)
   assert.equal(media.trialVolume,27)

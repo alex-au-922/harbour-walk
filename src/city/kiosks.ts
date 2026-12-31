@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Arcade, Bay } from './kiosksKit'
-import { convenience, info, musubi, pierPoster, poster, sign } from './kiosksArt'
+import { convenience, info, pierPoster, poster, riceBalls, sign, storePanel } from './kiosksArt'
 import { lobby } from './kiosksLobby'
 import { outerArcade, shutter } from './kiosksOuter'
 import { pierSigns } from './pierInterior'
@@ -104,7 +104,7 @@ function onigiri(b:Bay){
   b.glow(x,1.85,-.125,2.46,.225)
 }
 
-function musubiShop(site:Arcade){
+function riceBallShop(site:Arcade){
   const b=new Bay(site,97.84,3.96,34.77,103.9,42.12)
   b.cornice()
   b.block(0x67452f,4.76,.994,-2.31,9.54,3.41,.17,2)
@@ -120,11 +120,11 @@ function musubiShop(site:Arcade){
   }
   // Light box, recessed timber casing and bronze drip edge.
   b.block(0x743f30,4.066,2.383,-.161,6.95,.486,.414,2)
-  b.light(0xff6aab,4.066,2.389,.053,6.89,.407,.047)
-  b.print(musubi,4.066,2.39,.082,6.899,.407)
+  b.light(0xffebbb,4.066,2.389,.053,6.89,.407,.047)
+  b.print(riceBalls,4.066,2.39,.082,6.899,.407)
   for(let i=1;i<=32;i++){
     if(i>13&&i<21)continue
-    b.trim(0xdf4389,.625+i*.208,2.39,.083,.006,.404,.01)
+    b.trim(0xbb8959,.625+i*.208,2.39,.083,.006,.404,.01)
   }
   b.trim(steel,4.066,2.604,.055,6.924,.022,.096,1)
   b.trim(0xbc8860,4.066,2.158,.063,6.93,.027,.092,1)
@@ -145,7 +145,7 @@ function musubiShop(site:Arcade){
   b.block(0xd89a58,2.785,.115,-.087,4.069,.15,.134,2)
   drinks(b,.838,-.304,9,4,.823,.116)
   onigiri(b)
-  const menu=sign('手作御結　每日新鮮製作','','#ffdfa2','#702c23',552,48)
+  const menu=sign('手作飯糰　每日新鮮製作','','#ffdfa2','#702c23',552,48)
   b.block(0x6a3823,3.201,2.051,-.354,2.082,.157,.071,2)
   b.print(menu,3.201,2.051,-.312,2.031,.144)
   b.print(poster,5.294,1.295,.028,.659,.958)
@@ -155,7 +155,7 @@ function musubiShop(site:Arcade){
   }
   b.trim(0xaa7a44,5.294,.797,.038,.724,.027,.068,1)
   b.block(0x47809a,5.759,1.036,.03,.153,2.278,.156,1)
-  b.print(sign('御結','RICE BALLS','#ac6d51','#fff8de',106,84),.339,1.486,.032,.441,.374)
+  b.print(sign('手作飯糰','RICE BALLS','#fff1c8','#4b301f',106,84),.339,1.486,.032,.441,.374)
   // A walk-up recess beside the cabinet, with a till, payment terminal,
   // cup dispenser, receipt printer and a small soup warming pot.
   b.block(0xdba87a,6.674,.466,-1.571,1.655,.956,.664,2)
@@ -248,10 +248,10 @@ function convenienceStore(site:Arcade){
   b.block(0xc9c8bd,1.322,1.238,-.246,2.66,3.264,.424)
   for(let i=0;i<3;i++)b.trim(steel,.054+1.249*i,1.403,-.013,.065,2.813,.058,1)
   b.block(0x404749,2.673,1.298,-.158,.24,3.134,.36,1)
-  b.block(0xe14e23,3.581,1.17,-.137,1.591,2.906,.218)
+  b.block(0x1c3557,3.581,1.17,-.137,1.591,2.906,.218)
   b.print(convenience,6.028,2.577,.044,6.572,.407)
   b.block(0xe2e5d8,6.039,2.618,-.121,6.628,.525,.315)
-  b.print(sign('7','ELEVEN','#106e49','#fff9d5',179,216),3.576,1.434,-.018,1.139,1.277)
+  b.print(storePanel,3.576,1.434,-.018,1.139,1.277)
   b.light(0xe6f9ff,6.027,2.349,-.169,6.516,.039,.067)
   for(let j=0;j<3;j++)b.light(0xf4fbff,6.658,2.651,-.414-j*.639,4.756,.038,.132)
   drinks(b,4.276,-1.806,12,6,.409,.125)
@@ -263,7 +263,7 @@ function convenienceStore(site:Arcade){
   for(let j=0;j<6;j++){
     const y=.148+j*.255
     b.block(cream,6.138,y,-.313,1.154,.03,.445)
-    b.trim(0xf38c35,6.138,y,-.079,1.155,.027,.031)
+    b.trim(0xfff1c8,6.138,y,-.079,1.155,.027,.031)
     for(let i=0;i<8;i++){
       const tint=packs[(j*3+Math.floor(i/2))%packs.length],x=5.642+i*.14
       b.trim(tint,x,y+.124,-.193,.13,.203,.105,0,0,-.106)
@@ -275,7 +275,7 @@ function convenienceStore(site:Arcade){
   b.glass(5.246,1.185,-.026,.706,2.328)
   b.trim(steel,5.49,1.156,-.013,.026,2.291,.026,1)
   b.rod(steel,[5.358,.762,.009],[5.358,1.405,.009],.017)
-  b.trim(0x298968,5.206,1.001,-.013,.663,.037,.006)
+  b.trim(0x1c3557,5.206,1.001,-.013,.663,.037,.006)
   // Deep window return, stacked packages, crate handles and chrome tracks.
   b.block(0x3e4144,7.985,1.239,-1.875,2.432,2.471,.53)
   b.block(0x384743,7.984,.239,-.822,2.421,.512,1.416)
@@ -304,7 +304,7 @@ function convenienceStore(site:Arcade){
 
 export function kiosks(group:T.Group){
   const site=new Arcade(group)
-  musubiShop(site)
+  riceBallShop(site)
   visitorCentre(site)
   convenienceStore(site)
   outerArcade(site)

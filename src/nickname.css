@@ -21,7 +21,12 @@
 #room-nickname[aria-invalid=true],#room-code[aria-invalid=true]{border-color:#fead99}
 #join-name small{display:block;color:#abc2d7;font-size:12px;line-height:1.5;margin-top:8px}
 #join-name .warning{color:#ffb7a6}
-#join-name button{margin:22px 0 0;height:46px;width:100%;font-size:16px;font-weight:650;border-radius:14px}
+#join-name button{margin:14px 0 0;height:46px;width:100%;font-size:16px;font-weight:650;border-radius:14px}
+.music-notice,.game-privacy{color:#d9e6f2;font-size:13px;line-height:1.6;margin-top:10px}
+.music-notice a,.game-privacy summary{color:#ffda8d;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.music-notice a{display:inline-block}
+.game-privacy summary{font-weight:600;padding-block:3px}
+#join-name .game-privacy p,.city #display .game-privacy p{margin:8px 0;font-size:13px;line-height:1.6;color:#d9e6f2;user-select:text;-webkit-user-select:text}
 @media(max-height:470px){
   #join-name .join-mark{display:none}
   #join-name{padding:14px 20px;border-radius:18px}

@@ -1,5 +1,20 @@
 import { nickname, nameLimit, validRoomCode } from '../worker/nickname.ts'
 
+// Plain links only. The original score never needs the YouTube player.
+const terms=`<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube 服務條款</a>`
+const privacy=`<a href="https://policies.google.com/privacy?hl=zh-HK" target="_blank" rel="noopener noreferrer">Google 私隱權政策</a>`
+export const videoTerms=`${terms}，並知悉${privacy}`
+export const gamePrivacy=`
+  <details class="game-privacy">
+    <summary>本遊戲私隱說明</summary>
+    <p><b>同房分享</b>　房主用 Cloudflare 架設遊戲。為咗一齊玩，同房玩家會見到你嘅暱稱、造型、遊戲位置、動作同聊天。後入房嘅朋友都睇到今場較早嘅訊息。</p>
+    <p><b>保存同清除</b>　網站用房間密碼驗證訪客，用每場由 IP 產生嘅代碼限制密碼嘗試。離房唔會刪除聊天。關房時遊戲會清除聊天同邀請資料，並安排刪除匯演設定，包括影片 ID 同時間。房主登入 Cookie 有效 12 小時。</p>
+    <p><b>你部機</b>　造型、音量、視角同場景快取可能保留喺瀏覽器。要移除可以清除此網站嘅資料及 Cookie，房主亦會登出。</p>
+    <p><b>影片配樂</b>　用 YouTube 試播或跟房播放時，瀏覽器會透過 YouTube API 服務載入官方播放器。Google 可能收到 IP、網站來源、裝置資料、影片 ID 同播放活動，亦可能讀寫 Cookie 或本機儲存。靜音唔會阻止連線。遊戲唔要求授權存取 Google 帳戶。</p>
+    <p><b>查詢、更正或刪除</b>　請經收到邀請嘅渠道聯絡房主或網站管理人，提供入房日期同暱稱，唔好傳密碼。Google 處理嘅資料請按 Google 私隱權政策管理。</p>
+    <div class="music-notice">${terms} · ${privacy}</div>
+  </details>`
+
 // This page only. Never cache a shared device's previous guest, include
 // the name in an invitation, or prompt again for a transport retry.
 export let visitName:string|undefined
@@ -12,7 +27,7 @@ export function chooseNickname(taken=false,codeError?:string){
   const view=document.createElement('dialog')
   view.id='join-name'
   view.setAttribute('aria-labelledby','join-title')
-  view.setAttribute('aria-describedby','join-note join-music')
+  view.setAttribute('aria-describedby','join-note join-music join-terms')
   view.innerHTML=`
     <form autocomplete="off" novalidate>
       <div class="join-mark" aria-hidden="true">
@@ -34,8 +49,12 @@ export function chooseNickname(taken=false,codeError?:string){
       <input id="room-code" type="password" inputmode="text" autocomplete="off" enterkeyhint="go"
         autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="貼上 32 位房間密碼" aria-describedby="code-message" required>
       <small id="code-message" class="warning" role="alert"></small>`:''}
-      <small id="join-music">煙花配樂會自動跟房主播放，揀咗 YouTube 就會連接 YouTube。你可以喺選單調音量或靜音。</small>
-      <button type="submit" class="gold">入房</button>
+      <small id="join-music">煙花配樂自動跟房主播放。預設原創配樂唔會連接 YouTube。揀咗影片就會自動載入 YouTube 播放器。選單可調音量，靜音仍會連線。</small>
+      <div class="music-notice">
+        <div id="join-terms">撳「入房」即表示你同意本遊戲私隱說明。使用影片配樂時，亦同意${videoTerms}。</div>
+        ${gamePrivacy}
+      </div>
+      <button type="submit" class="gold" aria-describedby="join-terms">入房</button>
     </form>`
   const input=view.querySelector('input')!,form=view.querySelector('form')!
   const hint=view.querySelector('small')!,count=view.querySelector('span')!

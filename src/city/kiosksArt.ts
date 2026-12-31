@@ -24,37 +24,14 @@ export function sign(zh:string,en:string,bg:string,ink:string,width=640,height=1
   })
 }
 
-function emblem(c:Brush,x:number,y:number,r:number){
-  c.save();c.translate(x,y);c.scale(r,r)
-  c.strokeStyle='#fff9e8';c.lineWidth=.075;c.lineJoin='round';c.lineCap='round'
-  c.beginPath();c.arc(0,0,.94,0,Math.PI*2);c.stroke()
-  for(const s of [-1,1]){
-    c.save();c.scale(s,1)
-    c.beginPath()
-    c.moveTo(.01,-.88);c.quadraticCurveTo(.19,-.36,.74,.07)
-    c.lineTo(.55,.47);c.quadraticCurveTo(.4,.1,.02,.06)
-    c.moveTo(0,.06);c.quadraticCurveTo(.09,.48,.49,.63)
-    c.moveTo(0,-.5);c.quadraticCurveTo(.12,-.14,.44,.04)
-    c.stroke()
-    c.restore()
-  }
-  c.restore()
-}
-export const musubi=artwork(1792,128,(c,w,h)=>{
-  paper(c,w,h,'#ef4c9d','#d00a72')
-  for(let i=0;i<w;i+=54){
-    const g=c.createLinearGradient(i,0,i+54,0)
-    g.addColorStop(0,'#ffecf414');g.addColorStop(.7,'#ffeff902');g.addColorStop(1,'#7e014115')
-    c.fillStyle=g;c.fillRect(i,0,54,h)
-  }
-  c.shadowColor='#ffafd1';c.shadowBlur=9
-  emblem(c,w*.427,h*.49,58)
-  text(c,'華御結',w*.535,48,74,'#fffbeb',244,700)
-  text(c,'hana-musubi',w*.535,102,32,'#fff4d3',240,650,'Georgia,serif')
+export const riceBalls=artwork(1792,128,(c,w,h)=>{
+  paper(c,w,h,'#fff1c8','#e7bf82')
+  text(c,'手作飯糰',w*.5,45,73,'#4b301f',308,750)
+  text(c,'RICE BALLS',w*.5,101,33,'#4b301f',260,650,'Georgia,serif')
 })
 export const poster=artwork(272,392,(c,w,h)=>{
   paper(c,w,h,'#f8e8cf','#b5784f')
-  text(c,'暖 心 御 結',w*.5,35,34,'#6f2926',w-27)
+  text(c,'暖 心 飯 糰',w*.5,35,34,'#6f2926',w-27)
   text(c,'新鮮製作   ·   供應熱湯',w*.5,74,16,'#6b4a35',w-28)
   c.fillStyle='#743321';c.beginPath();c.ellipse(167,155,77,64,0,0,Math.PI*2);c.fill()
   c.fillStyle='#ecb969';c.beginPath();c.ellipse(167,133,72,38,0,0,Math.PI*2);c.fill()
@@ -120,12 +97,19 @@ export const pierPoster=artwork(512,278,(c,w,h)=>{
   text(c,'維 港 兩 岸',w*.5,36,39,'#fff1d1',410)
   text(c,'VICTORIA  HARBOUR',w*.5,75,21,'#f4d88e',460,600)
 })
+const navy='#1c3557',ivory='#fff1c8'
 export const convenience=artwork(1088,109,(c,w,h)=>{
-  c.fillStyle='#fffaea';c.fillRect(0,0,w,h)
-  for(const [y,ink] of [[5,'#f68938'],[39,'#368358'],[73,'#d5342c']] as const){
-    c.fillStyle=ink;c.fillRect(0,y,w,29)
-  }
-  c.fillStyle='#fffdf1';c.fillRect(w*.357,0,w*.286,h)
-  text(c,'7',w*.41,61,103,'#dd392c',103,900)
-  text(c,'ELEVEN',w*.536,60,41,'#087353',197,850)
+  c.fillStyle=navy;c.fillRect(0,0,w,h)
+  text(c,'海旁士多',351,57,70,ivory,183,750)
+  text(c,'HARBOUR STORE',667,57,53,ivory,279,700)
+  c.strokeStyle=ivory;c.lineWidth=5;c.lineCap='round'
+  c.beginPath();c.moveTo(462,56)
+  c.quadraticCurveTo(474,37,486,56)
+  c.quadraticCurveTo(498,75,510,56);c.stroke()
+})
+export const storePanel=artwork(179,216,(c,w,h)=>{
+  c.fillStyle=ivory;c.fillRect(0,0,w,h)
+  text(c,'海旁',w/2,46,69,navy,148,750)
+  text(c,'士多',w/2,116,69,navy,148,750)
+  text(c,'HARBOUR STORE',w/2,185,19,navy,159,700)
 })

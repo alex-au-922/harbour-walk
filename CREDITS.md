@@ -1,9 +1,18 @@
 # 維港漫遊 · 素材同出處
 
+## 原創素材使用許可
+
+在《維港漫遊》專案權利人有權授權嘅範圍內，你可以隨遊戲複製、打包、部署、分發、展示及播放本專案嘅原創美術、音效同配樂《Harbour Lights》，包括商用遊戲部署。請保留遊戲內嘅鳴謝、素材來源同本使用許可。唔可以將素材拆出嚟單獨售賣，亦唔可以將佢哋放入素材包出售。
+
+呢份許可唔改變原創程式碼嘅 [MIT 授權](LICENSE)，亦唔授予第三方素材、地圖、測繪數據、相片、商標或 YouTube 影片嘅權利。相關內容各自按下列來源同原有條款使用。
+
 ## 海濱版地圖同場景
 
-- © 香港特別行政區政府地政總署。[三維空間數據 API](https://tools.csdi.gov.hk/csdi-webpage/apidoc/3d-spatial-data-api)、[三維單體化模型](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1671676915450_88604)、[五米數碼地形模型](https://www.landsd.gov.hk/en/spatial-data/open-data/kf_dtm.html)、[三維行人道路網絡](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637222018065_52265)。按海濱範圍裁剪、重設座標及精簡幾何，並製作夜間燈光、碰撞範圍同遊戲路線。原始數據同本遊戲用途有別，展現嘅位置及外觀只供模擬。
-- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。香港資料摘自 [Geofabrik](https://download.geofabrik.de/asia/china/hong-kong.html)，2026 年 12 月 28 日取用。轉換、裁剪嘅 OSM 圖層沿用 ODbL。此項授權涵蓋相關數據庫。
+- © 香港特別行政區政府地政總署。資料來源為香港特別行政區政府及[空間數據共享平台（CSDI）](https://portal.csdi.gov.hk/)。原始數據嘅知識產權屬政府及相關機構所有。請保留來源同權利聲明，並留意[平台使用條款](https://portal.csdi.gov.hk/csdi-webpage/doc/TNC)。
+- [三維空間數據 API](https://tools.csdi.gov.hk/csdi-webpage/apidoc/3d-spatial-data-api)、[三維單體化模型](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1671676915450_88604)、[五米數碼地形模型](https://www.landsd.gov.hk/en/spatial-data/open-data/kf_dtm.html)、[三維行人道路網絡](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637222018065_52265)。按海濱範圍裁剪、重設座標及精簡幾何，並製作夜間燈光、碰撞範圍同遊戲路線。原始數據同本遊戲用途有別，展現嘅位置及外觀只供模擬。
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。香港資料摘自 [Geofabrik](https://download.geofabrik.de/asia/china/hong-kong.html)，2026 年 12 月 28 日取用。轉換、裁剪嘅 OSM 圖層沿用 ODbL。可直接下載[遊戲所用嘅機讀圖層](public/city/bay/shore.bin)（gzip 壓縮嘅 JSON）。
+  - OSM 衍生資料包括 `land`、`coast`、`piers`、`green`、`water`、`streets`、`trees`、`ferry`、`drives`。平面座標以米為單位，由香港 1980 方格網座標換算，東距為 835520 − x，北距為 817180 ＋ z。
+  - 同檔另附遊戲嘅水池高度對照同碰撞資料。政府測繪數據各自按原條款使用。
 - [香港摩天輪資料](https://www.discoverhongkong.com/tc/place-to-go/travel.guide-the-hong-kong-observation-wheel.html)、[旅發局冬日活動相片](https://www.discoverhongkong.com/content/dam/dhk/zh_tc/corporate/newsroom/press-release/hktb/2026/11-Hong-Kong-WinterFest-Photo-Release-C.pdf#page=3)同街景只供參考。天星小輪、舖位、裝飾同燈效係遊戲內重製。無收錄 Google 街景圖。日照跟香港時間變化，文化中心節日投影同煙花按遊戲時間演出。
 - 地政總署模型只保留形狀。打包時驗證每個模型嘅影像數量為零，並核對幾何資料後面無額外內容。外牆、石板、玻璃、百葉、文化中心展板、路面同標線用遊戲內幾何或程式繪製。樓內景觀同招牌屬創作。
 - 樹枝同葉片及樹皮、草地、泥土用固定種子生成，合共 28 個 WebP，包含不同精細度同表面法線。用 Node.js 同 cwebp 可以離線重建。

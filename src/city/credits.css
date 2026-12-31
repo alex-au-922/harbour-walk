@@ -33,6 +33,10 @@
 #credits a:hover,#credits a:focus-visible{color:#fff2d1;text-decoration-color:currentColor}
 #credits .credit-links{display:flex;flex-wrap:wrap;column-gap:20px;margin:6px 0 -3px}
 #credits .credit-links a{padding:3px 0}
+#credits details{border-top:1px solid #c6e5ff24;margin-top:8px}
+#credits summary{cursor:pointer;color:#a1ddff;font-size:14px;line-height:1.5;padding:12px 0}
+#credits summary:focus-visible{outline:2px solid #ffdc92;outline-offset:1px}
+#credits pre{margin:0 0 12px;color:#deebf8;font:12px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 #credits .credit-note{font-size:13px;color:#b6cadc}
 @media(max-height:490px){
   #credits .credit-heading{padding-block:5px}

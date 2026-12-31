@@ -1,6 +1,7 @@
 import { $, toast } from '../ui'
 import { activeShow, canPreview, liveLength, midnight, videoId } from '../world'
 import { icon } from '../icons'
+import { gamePrivacy, videoTerms } from '../nickname'
 import type { CityControls } from './controller'
 import { parseLength, minuteClock, youtubeId } from './programme'
 import { showPlayer, videoTrial } from './showPlayer'
@@ -33,12 +34,12 @@ export function concert(c:CityControls){
         <div class="concert-row">
           <label for="show-url"><b>配樂</b></label>
           <input id="show-url" aria-label="YouTube 影片網址，留空用原創配樂" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="留空用原創配樂" />
-          <button id="trial-video" type="button" aria-controls="trial-media" aria-pressed="false" disabled>試播</button>
+          <button id="trial-video" type="button" aria-controls="trial-media" aria-describedby="video-help" aria-pressed="false" disabled>試播</button>
         </div>
         <small id="trial-note" role="status" aria-live="polite" hidden></small>
         <div id="trial-media" hidden></div>
         <small id="default-track">預設配樂係原創純音樂。想改用 YouTube，就貼上影片連結。全房會跟房主揀嘅配樂自動播放。</small>
-        <small id="video-help" hidden>試播只限你自己。開場前每部機會自動載入 YouTube，請揀有權分享嘅影片。</small>
+        <div id="video-help" class="music-notice" hidden>試播只會喺你部機連接 YouTube。正式開場前每部機都會自動連接。請揀有權分享嘅影片。撳「試播」、預留影片或用影片開場，即表示你同意本遊戲私隱說明同${videoTerms}。</div>
         <button id="reserve-year" class="wide" hidden>留俾1月1號</button>
       </div>
     </section>
@@ -54,7 +55,7 @@ export function concert(c:CityControls){
     <small id="reserve-warning" role="status" hidden></small>
     <div id="concert-error" role="alert" hidden></div>
   `)
-  start.insertAdjacentHTML('afterend','<button id="stop-show" class="wide" hidden>停止全房匯演</button>')
+  start.insertAdjacentHTML('afterend',`<button id="stop-show" class="wide" hidden>停止全房匯演</button>${gamePrivacy}`)
   const minute=input('show-min'), second=input('show-sec'), link=input('show-url')
   const error=$('concert-error')
   const timeOptions=[...panel.querySelectorAll<HTMLButtonElement>('[data-length]')]
