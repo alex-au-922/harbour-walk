@@ -138,6 +138,7 @@
 .city #photos .portrait-filter{margin:12px 0 4px}
 .portrait-filter{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 .portrait-filter strong{font-size:14px;font-weight:600;color:#dceafa;line-height:1.45}
+#duo-pose>div{grid-template-columns:minmax(0,1fr) minmax(5em,1.4fr)}
 .portrait-filter small{display:block;font-size:11px;color:#a7bfd7;font-weight:500}
 .portrait-filter>div{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;

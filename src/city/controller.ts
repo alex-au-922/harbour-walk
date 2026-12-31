@@ -82,6 +82,7 @@ export class CityControls {
     return this.framing instanceof Portrait&&!this.fitting&&!this.eye&&!this.cursor&&!this.spectator?this.framing:undefined
   }
   get inPortrait(){return !!this.portraitView}
+  candid=true
   get harbourPortrait(){return !!this.portraitView?.harbour}
   get portraitFriendId(){return this.portraitView?.friendId??-1}
   get posing(){return !this.spectator&&!this.cursor&&(this.fitting||!!this.framing&&!this.eye)}

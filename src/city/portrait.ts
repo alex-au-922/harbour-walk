@@ -104,8 +104,10 @@ export function portraitHeading(p:Person,camera:Point,subject:Centre){
 }
 
 // A small inward tip at the waist. Keep already touching shoulders upright.
-export function portraitLean(p:Person,camera:Point,subject:Centre){
+export function portraitLean(p:Person,camera:Point,subject:Centre,candid=true){
   if(p.seat>=0||p.aboard||p.avatar==='penguin')return 0
+  // Keep the solo pose and lens tracking when the pair stands straight.
+  if(!candid&&subject.halfWidth)return 0
   const pair=clamp((subject.halfWidth??0)/.23,0,1)
   const left=(p.x-subject.x)*(p.z-camera.z)>(p.z-subject.z)*(p.x-camera.x)
   const room=clamp((separation(p,subject)-.635)/.185,0,1)

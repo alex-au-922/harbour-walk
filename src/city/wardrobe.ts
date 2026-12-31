@@ -371,7 +371,27 @@ export function wardrobe(c:CityControls){
   harbour.textContent='維港合照'
   harbour.title='以海港同煙花做背景，臨時轉身望鏡頭'
   views.after(harbour)
-  harbour.insertAdjacentHTML('afterend',filterRow)
+  harbour.insertAdjacentHTML('afterend',`<div id="duo-pose" class="portrait-filter" role="group" aria-label="雙人近鏡姿勢">
+    <strong>雙人近鏡<small>只限本機</small></strong>
+    <div><button type="button">正常</button><button type="button">自然抓拍</button></div>
+  </div>`+filterRow)
+  const duo=$('duo-pose'),duoButtons=[...duo.querySelectorAll('button')]
+  const setDuo=(i:number)=>{
+    c.candid=i===1
+    duoButtons.forEach((b,j)=>pressed(b,j===i))
+  }
+  setDuo(c.candid?1:0)
+  duoButtons.forEach((b,i)=>{
+    b.onclick=()=>setDuo(i)
+    b.onkeydown=e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey)return
+      const next=optionIndex(e.key,i,duoButtons.length)
+      if(next<0)return
+      e.preventDefault()
+      duoButtons[next].focus()
+      setDuo(next)
+    }
+  })
   $('photos').setAttribute('aria-label','相機')
   const filterRows=[$('photos'),panel].map(root=>[...root.querySelectorAll<HTMLButtonElement>('[data-filter]')])
   const applyFilter=(key:PortraitFilter)=>{
@@ -397,6 +417,7 @@ export function wardrobe(c:CityControls){
   }
   $('camera').addEventListener('click',()=>{
     harbour.hidden=c.room.me.seat>=0||c.room.me.aboard
+    duo.hidden=harbour.hidden||!!c.room.me.wheel||c.room.me.avatar==='penguin'
   })
   const compose=(sea=false)=>{
     panel.close()

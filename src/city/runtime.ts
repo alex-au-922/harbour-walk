@@ -285,7 +285,7 @@ export async function runCity(sound=new Ambience(),room=new Room(toast,status,tr
       model.root.rotation.y=p.a=portraitHeading(p,camera.position,controls.photoSubject)
     }
     const lean=subject&&close&&!controls.harbourPortrait&&controls.photoSubject
-      ?portraitLean(p,camera.position,controls.photoSubject):0
+      ?portraitLean(p,camera.position,controls.photoSubject,controls.candid):0
     // Only group members facing this lens pose for the wide shot.
     // World heading and network state stay intact.
     const lens=groupLens??(subject&&close?camera.position:undefined)
