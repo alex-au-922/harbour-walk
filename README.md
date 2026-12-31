@@ -6,6 +6,8 @@
 
 **想同朋友睇維港煙花，又唔想同人逼？** 開個 browser，約埋朋友一齊倒數。你喺尖沙咀海旁，朋友坐緊中環摩天輪，隔住個海都睇到同一場煙花。散場再搭天星小輪過海，影張合照。
 
+**今晚約埋 4 至 8 個人，一齊行兩個鐘、睇煙花，開個新 Cloudflare Free 帳戶部署，預計 $0。** [以一間房、帳戶仲有足夠免費額度計。](#開房要幾錢)
+
 按 **1:1 地圖比例** 重現維港兩岸嘅尖沙咀同中環海濱。連天星小輪都照住[北星號嘅長闊](https://www.eeb.gov.hk/sites/default/files/en/node5762/0236_StarFerry_FR_ES_ENG.pdf#page=9)建模，長 35.63 米，闊 8.57 米。
 
 香港時間 **2027 年 1 月 1 日零時** 自動開始，放足十五分鐘。平時都可以自己開場。
@@ -133,3 +135,7 @@
 - 見唔到 `HOST_PASSWORD` 欄，請發佈者核對範本根目錄有冇 `.dev.vars.example`。部署失敗先開 Workers Builds 嘅紀錄。確認使用新建資料庫，D1 綁定叫 `DB`，Durable Object 綁定叫 `ROOM`、類別叫 `Harbour`，有 `LOGIN_LIMIT` 同 `ASSETS`。保留設定檔內嘅遷移，同時保留按鈕為你填入嘅資料庫 ID。
 - 見到 503，先檢查 Worker 嘅 **Settings → Variables and Secrets**。確認 `HOST_PASSWORD` 係 Secret 並符合長度，同時檢查 `LOGIN_LIMIT` 仍然有綁定。儲存同部署新版本，唔好將值貼入問題報告。登入太多次會暫停一陣，[限速按 Cloudflare 節點計](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)。429 持續就要查每日額度。
 - 訪客先核對今場邀請同密碼。見到「房主登入」就重新打開房主傳嚟嘅完整邀請連結，保留 `?join` 部分。舊邀請失效或者房滿要等房主處理。網絡封鎖 WebSocket 亦會令多人房無法連線。
+
+## 授權
+
+本專案嘅 [MIT 授權](LICENSE) 只適用於原創程式碼。地圖同測繪數據、相片、模型、紋理、遊戲截圖等輸出素材、音效、音樂（包括《Harbour Lights》）同第三方程式及素材均不在此授權範圍內。使用或轉載時請遵守各自嘅條款，詳見[素材同出處](CREDITS.md)及[第三方授權聲明](THIRD_PARTY_NOTICES.txt)。
